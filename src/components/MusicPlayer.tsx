@@ -2,6 +2,11 @@
 
 import { motion } from "framer-motion";
 import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  isSoundMuted,
+  setSoundMuted,
+  subscribeSoundMuted,
+} from "@/lib/sound";
 
 const AUDIO_SRC = "/audio/background.mp3";
 const DEFAULT_VOLUME = 0.5; // clearly audible once the seal tap unlocks audio (was 0.18 — barely there)
@@ -84,10 +89,6 @@ export function MusicPlayer() {
     const bounds = loopBoundsRef.current;
     if (!ctx || !buffer || !bounds) return;
 
-    try {
-      console.debug("[MusicPlayer] startPlayback() — starting background loop");
-    } catch {}
-
     if (ctx.state === "suspended") void ctx.resume();
 
     const source = ctx.createBufferSource();
@@ -109,9 +110,10 @@ export function MusicPlayer() {
     }
 
     const now = ctx.currentTime;
+    const target = isSoundMuted() ? 0 : DEFAULT_VOLUME;
     gain.gain.cancelScheduledValues(now);
     gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(DEFAULT_VOLUME, now + FADE_IN_S);
+    gain.gain.linearRampToValueAtTime(target, now + FADE_IN_S);
 
     sourceRef.current = source;
     gainRef.current = gain;
@@ -192,9 +194,6 @@ export function MusicPlayer() {
     if (!available) return;
 
     const onFirstGesture = () => {
-      try {
-        console.debug("[MusicPlayer] first user gesture — resuming AudioContext if suspended");
-      } catch {}
       const ctx = ctxRef.current;
       if (ctx && ctx.state === "suspended") void ctx.resume();
       window.removeEventListener("pointerdown", onFirstGesture);
@@ -207,9 +206,6 @@ export function MusicPlayer() {
     window.addEventListener("keydown", onFirstGesture, { once: true });
     // Also respond to the custom event dispatched by our gesture helper
     const onCustomGesture = () => {
-      try {
-        console.debug("[MusicPlayer] fa-user-gesture received — resuming AudioContext if suspended");
-      } catch {}
       const ctx = ctxRef.current;
       if (ctx && ctx.state === "suspended") void ctx.resume();
     };
@@ -223,22 +219,35 @@ export function MusicPlayer() {
     };
   }, [available]);
 
-  const toggle = () => {
+  // Subscribe to the shared mute store so the intro's "sound off" control
+  // and this persistent player stay in sync (one mute state site-wide).
+  useEffect(() => {
+    const unsubscribe = subscribeSoundMuted((next) => setMuted(next));
+    return unsubscribe;
+  }, []);
+
+  // Apply mute changes coming from either control with a smooth fade.
+  useEffect(() => {
+    if (!available) return;
     const ctx = ctxRef.current;
     const gain = gainRef.current;
-    if (!ctx || !gain) {
-      startPlayback();
-      return;
-    }
+    if (!ctx || !gain || !startedRef.current) return;
     const now = ctx.currentTime;
     gain.gain.cancelScheduledValues(now);
     gain.gain.setValueAtTime(gain.gain.value, now);
-    if (muted) {
-      gain.gain.linearRampToValueAtTime(DEFAULT_VOLUME, now + FADE_TOGGLE_S);
-      setMuted(false);
-    } else {
-      gain.gain.linearRampToValueAtTime(0, now + FADE_TOGGLE_S);
-      setMuted(true);
+    gain.gain.linearRampToValueAtTime(
+      muted ? 0 : DEFAULT_VOLUME,
+      now + FADE_TOGGLE_S,
+    );
+  }, [available, muted]);
+
+  const toggle = () => {
+    const next = !muted;
+    setSoundMuted(next);
+    if (!next) {
+      const ctx = ctxRef.current;
+      if (ctx && ctx.state === "suspended") void ctx.resume();
+      if (!startedRef.current) startPlayback();
     }
   };
 
@@ -252,7 +261,9 @@ export function MusicPlayer() {
       whileHover={{ scale: 1.05 }}
       whileTap={{ scale: 0.92 }}
       data-cursor="hover"
-      aria-label={showPlayingIcon ? "Mute sound" : "Play sound"}
+      aria-label={showPlayingIcon ? "Turn sound off" : "Turn sound on"}
+      title={showPlayingIcon ? "Sound off" : "Sound on"}
+      aria-pressed={!showPlayingIcon}
       className={`fixed bottom-6 right-6 z-[56] w-12 h-12 rounded-full bg-ink border border-gold/40 flex items-center justify-center shadow-[0_10px_30px_rgba(0,0,0,0.35)] transition-shadow ${
         showPlayingIcon ? "shadow-[0_0_24px_rgba(212,168,75,0.45)]" : ""
       }`}

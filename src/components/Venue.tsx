@@ -249,12 +249,18 @@ function VenueRevealed({
               directions-handoff animation so the whole composition
               reads as one "zooming in" gesture. */}
           <motion.div
-            animate={{
-              scale: opening ? 1.35 : 1,
-              filter: opening ? "blur(1.5px) brightness(1.1)" : "blur(0px) brightness(1)",
-            }}
+            animate={{ scale: opening ? 1.35 : 1 }}
             transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
             className="absolute inset-0"
+            style={{
+              // Only apply the blur filter during the directions handoff —
+              // keeping a permanent CSS filter on the WebGL canvas forces an
+              // extra compositing pass on every scroll frame.
+              filter: opening
+                ? "blur(1.5px) brightness(1.1)"
+                : "none",
+              transition: "filter 0.45s ease",
+            }}
           >
             <VenueGlobe
               lat={couple.venue.lat}

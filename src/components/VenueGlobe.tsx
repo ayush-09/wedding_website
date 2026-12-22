@@ -56,8 +56,12 @@ export function VenueGlobe({ lat, lng, onPinTap }: Props) {
   // Mirror in a ref so the rAF loop reads the latest value without
   // needing the effect to resubscribe on every visibility flip.
   const visibleRef = useRef(visible);
+  // Set by the globe effect so tab-visibility changes can restart the loop.
+  const startLoopRef = useRef<(() => void) | null>(null);
+
   useEffect(() => {
     visibleRef.current = visible;
+    if (visible) startLoopRef.current?.();
   }, [visible]);
 
   useEffect(() => {
@@ -68,73 +72,211 @@ export function VenueGlobe({ lat, lng, onPinTap }: Props) {
     let globe: ReturnType<typeof createGlobe> | null = null;
     let raf = 0;
     let destroyed = false;
+    let inView = false;
+    let lastDraw = 0;
+    let lastTick = 0;
+    let lastWidth = 0;
+    let lastHeight = 0;
+    // While the page is being scrolled we freeze the globe on its last
+    // rendered frame. The orbit resumes ~160 ms after scrolling settles, so
+    // WebGL never competes with scroll compositing on the way into Venue.
+    let scrolling = false;
+    let scrollTimer = 0;
 
+    // cobe expects CSS-pixel dimensions here and multiplies by
+    // devicePixelRatio internally. Capping DPR keeps the fragment shader
+    // cheap on phones while still looking crisp.
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const initialPhi = -((lng + 180) * Math.PI) / 180;
     phiRef.current = initialPhi;
 
+    const marker = { location: [lat, lng] as [number, number], size: 0.11 };
+    const markers = [marker];
+
     const measure = () => {
       const rect = wrapper.getBoundingClientRect();
-      return { w: rect.width, h: rect.height };
+      return { w: Math.round(rect.width), h: Math.round(rect.height) };
     };
 
-    const start = () => {
-      if (destroyed) return;
+    const ensureGlobe = () => {
+      if (globe || destroyed) return;
       const { w, h } = measure();
-      if (w < 10 || h < 10) {
-        window.requestAnimationFrame(start);
-        return;
-      }
-
-      const dpr = Math.min(window.devicePixelRatio, 2);
-      const options: COBEOptions = {
+      if (w < 10 || h < 10) return;
+      lastWidth = w;
+      lastHeight = h;
+      globe = createGlobe(canvas, {
         devicePixelRatio: dpr,
-        width: w * dpr,
-        height: h * dpr,
-        phi: initialPhi,
+        width: w,
+        height: h,
+        phi: phiRef.current,
         theta: lat > 0 ? 0.25 : -0.15,
         dark: 0.1,
         diffuse: 1.3,
-        mapSamples: 18000,
+        mapSamples: 14000,
         mapBrightness: 5.4,
         baseColor: [0.72, 0.62, 0.45],
         markerColor: [0.83, 0.66, 0.29],
         glowColor: [0.92, 0.78, 0.48],
-        markers: [{ location: [lat, lng], size: 0.11 }],
-      };
-      globe = createGlobe(canvas, options);
+        markers,
+      });
       setReady(true);
+    };
 
-      const tick = () => {
-        if (destroyed || !globe) return;
-        // Skip the entire frame when the tab is hidden — no cobe
-        // update, no marker recompute, no repaint. Keeps scheduling
-        // a frame though, so we pick up instantly on re-focus.
-        if (!visibleRef.current) {
-          raf = window.requestAnimationFrame(tick);
-          return;
-        }
-        if (pointerDownClientX.current === null) {
-          phiRef.current += 0.0035;
-        }
-        const { w: cw, h: ch } = measure();
-        const t = performance.now() / 1000;
-        const pulse = 0.11 + Math.sin(t * 2.2) * 0.035;
-        globe.update({
-          phi: phiRef.current,
-          width: cw * dpr,
-          height: ch * dpr,
-          markers: [{ location: [lat, lng], size: pulse }],
-        });
+    const stopLoop = () => {
+      if (raf) {
+        window.cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    };
+
+    const tick = (now: number) => {
+      raf = 0;
+      if (destroyed || !globe || !inView || !visibleRef.current || scrolling) return;
+
+      // Idle spin renders at ~30 fps (plenty for a slow orbit) and jumps
+      // to 60 fps while the guest is dragging the globe.
+      const isDragging = pointerDownClientX.current !== null;
+      const minInterval = isDragging ? 0 : 1000 / 30;
+      if (minInterval > 0 && now - lastDraw < minInterval - 0.5) {
         raf = window.requestAnimationFrame(tick);
-      };
+        return;
+      }
+
+      const dt = lastTick ? Math.min(0.1, (now - lastTick) / 1000) : 0;
+      lastDraw = now;
+      lastTick = now;
+      if (!isDragging) phiRef.current += 0.21 * dt; // ~0.21 rad/s
+
+      const t = now / 1000;
+      marker.size = 0.11 + Math.sin(t * 2.2) * 0.035;
+      // Only phi + markers per frame: passing width/height makes cobe
+      // reassign canvas.width/height (reallocating the drawing buffer) on
+      // every single update — the root cause of the scroll hitch.
+      globe.update({ phi: phiRef.current, markers });
       raf = window.requestAnimationFrame(tick);
     };
 
-    window.requestAnimationFrame(start);
+    const startLoop = () => {
+      if (raf || destroyed || !globe || !inView || !visibleRef.current || scrolling) {
+        return;
+      }
+      lastDraw = 0;
+      lastTick = 0;
+      raf = window.requestAnimationFrame(tick);
+    };
+    startLoopRef.current = startLoop;
+
+    const onScroll = () => {
+      if (destroyed) return;
+      if (!scrolling) {
+        scrolling = true;
+        stopLoop();
+      }
+      if (scrollTimer) window.clearTimeout(scrollTimer);
+      scrollTimer = window.setTimeout(() => {
+        scrollTimer = 0;
+        scrolling = false;
+        if (inView && visibleRef.current) startLoop();
+      }, 160);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    // Resize: update the drawing buffer only when the container size changes.
+    const ro = new ResizeObserver(() => {
+      if (destroyed || !globe) return;
+      const { w, h } = measure();
+      if (w < 10 || h < 10) return;
+      if (w !== lastWidth || h !== lastHeight) {
+        lastWidth = w;
+        lastHeight = h;
+        globe.update({ width: w, height: h });
+      }
+    });
+
+    // Only animate the WebGL globe while it is on (or within ~120px of)
+    // screen. Scrolling through the sections above Venue is then completely
+    // free of globe GPU work.
+    const activeObserver = new IntersectionObserver(
+      (entries) => {
+        inView = entries[0]?.isIntersecting ?? false;
+        if (inView) {
+          ensureGlobe();
+          startLoop();
+        } else {
+          stopLoop();
+        }
+      },
+      { rootMargin: "120px 0px" },
+    );
+
+    // Allow WebGL init well ahead of arrival (and during idle after load)
+    // so entering the Venue section never pays a cold-start cost.
+    const createObserver = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          ensureGlobe();
+          createObserver.disconnect();
+        }
+      },
+      { rootMargin: "1200px 0px" },
+    );
+
+    ro.observe(wrapper);
+    activeObserver.observe(wrapper);
+    createObserver.observe(wrapper);
+
+    // Warm up WebGL while the browser is idle (long before the guest reaches
+    // Venue) so the shader compile / context creation never lands inside a
+    // scroll frame. `requestIdleCallback` yields to animations; the timeout
+    // guarantees it still runs on browsers that never report idle.
+    type IdleWindow = Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    const idleWin = window as IdleWindow;
+    let idleId: number | null = null;
+    let idleTimer: number | null = null;
+    let idleDone = false;
+    const scheduleWarmup = () => {
+      if (idleDone || destroyed || globe) return;
+      const run = () => {
+        if (idleDone || destroyed) return;
+        idleDone = true;
+        if (idleWin.cancelIdleCallback && idleId !== null) {
+          idleWin.cancelIdleCallback(idleId);
+          idleId = null;
+        }
+        if (idleTimer !== null) {
+          window.clearTimeout(idleTimer);
+          idleTimer = null;
+        }
+        ensureGlobe();
+      };
+      if (typeof idleWin.requestIdleCallback === "function") {
+        idleId = idleWin.requestIdleCallback(run, { timeout: 2500 });
+      } else {
+        idleTimer = window.setTimeout(run, 1200);
+      }
+    };
+    scheduleWarmup();
+    // If the intro ends before warm-up ran (e.g. the guest skipped it), the
+    // envelope screen is an ideal idle beat to pay the one-time init cost.
+    window.addEventListener("fa-intro-complete", scheduleWarmup);
 
     return () => {
       destroyed = true;
-      window.cancelAnimationFrame(raf);
+      startLoopRef.current = null;
+      stopLoop();
+      if (idleWin.cancelIdleCallback && idleId !== null) {
+        idleWin.cancelIdleCallback(idleId);
+      }
+      if (idleTimer !== null) window.clearTimeout(idleTimer);
+      window.removeEventListener("fa-intro-complete", scheduleWarmup);
+      window.removeEventListener("scroll", onScroll);
+      if (scrollTimer) window.clearTimeout(scrollTimer);
+      ro.disconnect();
+      activeObserver.disconnect();
+      createObserver.disconnect();
       try {
         globe?.destroy();
       } catch {

@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { Monogram } from "./Monogram";
 import { couple } from "@/lib/couple";
+import { isSoundMuted, subscribeSoundMuted, toggleSoundMuted } from "@/lib/sound";
 
 /**
  * INTRODUCTION FILM — four title cards on a cosmic Shiva backdrop, with
@@ -13,7 +14,13 @@ import { couple } from "@/lib/couple";
 export function CinematicIntro() {
   const [stage, setStage] = useState<0 | 1 | 2 | 3>(0);
   const [show, setShow] = useState(false);
-  const [audioNeedsGesture, setAudioNeedsGesture] = useState(false);
+  const [muted, setMuted] = useState(false);
+  // Timestamp (performance.now) of the current film start, so intro music
+  // that begins on a late first click still fades out with the film.
+  const introStartRef = useRef(0);
+  // The active <audio> element for the intro track, so the mute control can
+  // silence it immediately without restarting playback.
+  const introAudioRef = useRef<HTMLAudioElement | null>(null);
   // completedRef prevents the "intro-complete" event from being
   // dispatched twice. Without it, skipping the intro early leaves
   // the t5 natural-end timer still pending — at t=16.5s it fires,
@@ -32,6 +39,7 @@ export function CinematicIntro() {
       timersRef.current.forEach(window.clearTimeout);
       timersRef.current = [];
       completedRef.current = false;
+      introStartRef.current = performance.now();
       setStage(0);
       setShow(true);
     } catch {}
@@ -65,26 +73,27 @@ export function CinematicIntro() {
   }, []);
 
   // ── Introduction music ───────────────────────────────────
-  // Begin the intro track ~3 s INTO the film, then play it for ~5 s
-  // (so it runs 3 s → 8 s, ending just before the ~8.6 s film end).
-  // Browsers block sound before a user gesture, so we attempt autoplay
-  // at the 3 s mark and also arm a first-gesture fallback (any tap /
-  // scroll / key starts it). The seal tap later plays its own chime, and
-  // the persistent MusicPlayer loop starts at `fa-tour-start`.
+  // The intro track starts from 0:00 the moment the website is opened and
+  // runs under the whole ~8.6 s film, fading out in step with it.
+  // Browsers block unmuted autoplay until a gesture, so we attempt autoplay
+  // immediately and, if refused, the very first click / tap / key anywhere
+  // starts the track from the beginning. There is no "tap for sound" prompt
+  // — only a single "sound off" control (below) that mutes the site.
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (window.location.pathname !== "/") return;
 
-    const TARGET_VOLUME = 0.85; // loud under the film
-    const START_DELAY_MS = 3000; // begin 3 s into the film
-    const PLAY_MS = 5000; // then play for ~5 s (3 s → 8 s)
-    const FADE_IN_MS = 250;
-    const FADE_OUT_MS = 600;
+    const TARGET_VOLUME = 0.85;
+    const INTRO_MS = 8600; // must match the film runtime below
+    const FADE_IN_MS = 300;
+    const FADE_OUT_MS = 1100;
 
     const audio = new Audio("/audio/intoduction.mp3");
     audio.preload = "auto";
     audio.volume = 0;
+    audio.muted = isSoundMuted();
     audio.load();
+    introAudioRef.current = audio;
 
     let cancelled = false;
     let started = false;
@@ -93,13 +102,9 @@ export function CinematicIntro() {
     let stopTimer = 0;
     let removeGesture: (() => void) | null = null;
 
-    const fade = (
-      from: number,
-      to: number,
-      ms: number,
-      onDone?: () => void,
-    ) => {
+    const fade = (to: number, ms: number, onDone?: () => void) => {
       cancelAnimationFrame(raf);
+      const from = audio.volume;
       const start = performance.now();
       const step = (now: number) => {
         if (cancelled) return;
@@ -112,178 +117,161 @@ export function CinematicIntro() {
     };
 
     const begin = () => {
-      // Guard against double-start (autoplay success + a gesture).
       if (cancelled || started) return;
-      try {
-        console.debug("[CinematicIntro] begin() — starting intro audio");
-      } catch {}
       started = true;
-      setAudioNeedsGesture(false);
       try {
         audio.currentTime = 0;
       } catch {
         /* setting currentTime can throw before metadata loads */
       }
-      fade(0, TARGET_VOLUME, FADE_IN_MS);
-      // Fade out so the 3 s clip ends cleanly rather than cutting off.
-      stopTimer = window.setTimeout(
-        () =>
-          fade(audio.volume, 0, FADE_OUT_MS, () => {
-            try {
-              audio.pause();
-            } catch {}
-          }),
-        Math.max(0, PLAY_MS - FADE_OUT_MS),
-      );
+      audio.muted = isSoundMuted();
+      audio.volume = 0;
+
+      // Keep the fade-out aligned with the film's own end, even when the
+      // track only unlocked after the user's first click a few seconds in.
+      const elapsed = performance.now() - (introStartRef.current || performance.now());
+      const remaining = Math.max(0, INTRO_MS - elapsed);
+      const fadeOutStartsIn = Math.max(0, remaining - FADE_OUT_MS);
+
+      fade(TARGET_VOLUME, FADE_IN_MS);
+      stopTimer = window.setTimeout(() => {
+        fade(0, FADE_OUT_MS, () => {
+          try {
+            audio.pause();
+          } catch {}
+        });
+      }, fadeOutStartsIn);
     };
 
     const armGestureFallback = () => {
       if (cancelled || removeGesture) return;
 
-      // cleanup function must be declared before the handler uses it
       let cleanupGestureListeners: (() => void) | null = null;
 
       const onGesture = () => {
-        // Remove listeners and immediately attempt to play the intro
-        // so the first user interaction starts audio right away.
         try {
           cleanupGestureListeners?.();
         } catch {}
-        try {
-          console.debug("[CinematicIntro] gesture fallback received — calling tryPlay");
-        } catch {}
+        // Called synchronously inside the native gesture so mobile
+        // browsers keep the user-activation token for audio.play().
         tryPlay();
       };
 
       cleanupGestureListeners = () => {
-        try {
-          window.removeEventListener("pointerdown", onGesture);
-          window.removeEventListener("keydown", onGesture);
-          window.removeEventListener("touchstart", onGesture);
-          window.removeEventListener("fa-user-gesture", onGesture as any);
-        } catch {}
+        window.removeEventListener("pointerdown", onGesture, true);
+        window.removeEventListener("touchstart", onGesture, true);
+        window.removeEventListener("keydown", onGesture, true);
+        window.removeEventListener("fa-user-gesture", onGesture as EventListener);
         removeGesture = null;
       };
 
-      window.addEventListener("pointerdown", onGesture, { once: true });
-      window.addEventListener("keydown", onGesture, { once: true });
-      window.addEventListener("touchstart", onGesture, { once: true });
-      // external custom event used by other components to signal a gesture
-      window.addEventListener("fa-user-gesture", onGesture as any, { once: true });
-      try {
-        console.debug("[CinematicIntro] armGestureFallback: listeners attached");
-      } catch {}
+      // Capture phase so a click handled by any other UI (skip button,
+      // intro overlay, etc.) still unlocks the music first.
+      window.addEventListener("pointerdown", onGesture, { capture: true, once: true });
+      window.addEventListener("touchstart", onGesture, { capture: true, once: true });
+      window.addEventListener("keydown", onGesture, { capture: true, once: true });
+      window.addEventListener("fa-user-gesture", onGesture as EventListener, { once: true });
       removeGesture = cleanupGestureListeners;
     };
-
-    
 
     const tryPlay = () => {
       if (cancelled || started || playPending) return;
       playPending = true;
       try {
-        console.debug("[CinematicIntro] tryPlay() called — attempting audio.play()");
-      } catch {}
-      try {
         const p = audio.play();
         if (p && typeof p.then === "function") {
-          p
-            .then(() => {
-              playPending = false;
-              try {
-                console.debug("[CinematicIntro] autoplay promise fulfilled");
-              } catch {}
-              begin();
-            })
-            .catch(() => {
-              playPending = false;
-              if (!cancelled) setAudioNeedsGesture(true);
-              try {
-                console.debug("[CinematicIntro] autoplay promise rejected — arming gesture fallback");
-              } catch {}
-              armGestureFallback();
-            });
+          p.then(() => {
+            playPending = false;
+            begin();
+          }).catch(() => {
+            playPending = false;
+            if (!cancelled) armGestureFallback();
+          });
         } else {
           playPending = false;
           begin();
         }
       } catch {
         playPending = false;
-        setAudioNeedsGesture(true);
         armGestureFallback();
       }
     };
 
-    // Expose the player to the first-touch bridge. Calling this function
-    // synchronously from the native touch handler preserves mobile user
-    // activation, which custom events alone can lose on iOS and Android.
+    // Exposed for FirstClickReplay / Footer replay: calling this
+    // synchronously from a native handler preserves mobile user activation.
     try {
-      (window as any).__fa_play_intro = tryPlay;
+      (window as unknown as { __fa_play_intro?: () => void }).__fa_play_intro = tryPlay;
     } catch {}
 
-    // If an earlier component (e.g. FirstClickReplay) already recorded
-    // a user gesture before this component mounted, attempt to play
-    // immediately rather than waiting for the scheduled START_DELAY_MS.
+    // If a gesture was already recorded before mount, start immediately.
     try {
-      if ((window as any).__fa_user_gesture) {
+      if ((window as unknown as { __fa_user_gesture?: boolean }).__fa_user_gesture) {
         tryPlay();
       }
     } catch {}
 
-    // Listen for explicit try-play requests (used by the replay helper)
+    // Explicit try-play requests (used by the replay helper).
     const onTryPlay = () => tryPlay();
-    window.addEventListener("fa-try-play", onTryPlay as any);
+    window.addEventListener("fa-try-play", onTryPlay as EventListener);
 
     const onReplayAudio = () => {
       cancelled = false;
       started = false;
       playPending = false;
       window.clearTimeout(stopTimer);
+      cancelAnimationFrame(raf);
       try {
         audio.pause();
         audio.currentTime = 0;
+        audio.volume = 0;
+        audio.muted = isSoundMuted();
       } catch {}
       tryPlay();
     };
-    window.addEventListener("fa-replay-intro", onReplayAudio as any);
+    window.addEventListener("fa-replay-intro", onReplayAudio as EventListener);
 
-    // Arm the first-gesture fallback immediately so an early tap can
-    // unlock the short intro music on mobile, then also attempt autoplay
-    // at the 3s mark as before.
+    // Attempt autoplay immediately, and keep the first-gesture fallback
+    // armed in case the browser refuses unmuted playback before interaction.
     armGestureFallback();
-    const startTimer = window.setTimeout(() => {
-      tryPlay();
-    }, START_DELAY_MS);
+    tryPlay();
 
     const stopAll = () => {
       cancelled = true;
-      window.clearTimeout(startTimer);
       cancelAnimationFrame(raf);
       window.clearTimeout(stopTimer);
       removeGesture?.();
+      removeGesture = null;
       try {
         audio.pause();
       } catch {}
     };
 
-    // If the user SKIPS the intro (or it completes), `fa-intro-complete`
-    // fires — stop the music, or prevent it from ever starting if the
-    // skip happened before the 3 s start. The component stays mounted
-    // (it only renders null after the film), so the unmount cleanup
-    // alone wouldn't catch a skip; this listener does.
+    // If the user SKIPS the intro (or it completes), stop the music so a
+    // late gesture can never start it after the film is gone.
     const onIntroDone = () => stopAll();
     window.addEventListener("fa-intro-complete", onIntroDone);
 
     return () => {
       stopAll();
+      if (introAudioRef.current === audio) introAudioRef.current = null;
       try {
-        delete (window as any).__fa_play_intro;
+        delete (window as unknown as { __fa_play_intro?: () => void }).__fa_play_intro;
       } catch {}
       window.removeEventListener("fa-intro-complete", onIntroDone);
-      window.removeEventListener("fa-try-play", onTryPlay as any);
-      window.removeEventListener("fa-replay-intro", onReplayAudio as any);
+      window.removeEventListener("fa-try-play", onTryPlay as EventListener);
+      window.removeEventListener("fa-replay-intro", onReplayAudio as EventListener);
     };
   }, []);
+
+  // Keep the intro track's muted flag in sync with the shared sound store.
+  useEffect(() => {
+    const unsubscribe = subscribeSoundMuted((next) => setMuted(next));
+    return unsubscribe;
+  }, []);
+
+  useEffect(() => {
+    if (introAudioRef.current) introAudioRef.current.muted = muted;
+  }, [muted]);
 
   const skip = () => {
     if (completedRef.current) return;
@@ -539,25 +527,35 @@ export function CinematicIntro() {
           </div>
 
           <button
+            type="button"
+            onClick={() => toggleSoundMuted()}
+            aria-label={muted ? "Turn sound on" : "Turn sound off"}
+            aria-pressed={muted}
+            className="absolute bottom-[9vh] md:bottom-[10vh] left-6 z-30 inline-flex items-center gap-2 kerning text-[9px] text-gold/75 hover:text-gold transition-colors"
+          >
+            <span aria-hidden className="inline-flex">
+              {muted ? (
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M11 5 L6 9 H3 v6 h3 l5 4 Z" />
+                  <path d="M15.5 8.5 a5 5 0 0 1 0 7" />
+                  <path d="M18.5 5.5 a9 9 0 0 1 0 13" />
+                </svg>
+              ) : (
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M11 5 L6 9 H3 v6 h3 l5 4 Z" />
+                  <line x1="22" y1="9" x2="16" y2="15" />
+                  <line x1="16" y1="9" x2="22" y2="15" />
+                </svg>
+              )}
+            </span>
+            {muted ? "sound on" : "sound off"}
+          </button>
+          <button
             onClick={skip}
             className="absolute bottom-[9vh] md:bottom-[10vh] right-6 kerning text-[9px] text-ash/60 hover:text-gold transition-colors z-30"
           >
             skip →
           </button>
-          {audioNeedsGesture && (
-            <button
-              type="button"
-              onPointerDown={() => {
-                try {
-                  (window as any).__fa_play_intro?.();
-                } catch {}
-              }}
-              className="absolute bottom-[9vh] md:bottom-[10vh] left-6 kerning text-[9px] text-gold/75 hover:text-gold transition-colors z-30"
-              aria-label="Enable introduction audio"
-            >
-              tap for sound
-            </button>
-          )}
         </motion.div>
       )}
     </AnimatePresence>

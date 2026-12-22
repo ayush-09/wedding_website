@@ -47,8 +47,8 @@ CONTACT_EMAIL            = "rsvp@falguni-akash.com"
 HASHTAGS                 = ["#AkashFindsHisFalguni", "#TenYearsOfAF", "#AkashAndFalguni2027"]
 
 CEREMONIES (ordered):
-  1. Haldi             — 2027-01-21  10:00 IST–12:30 IST   dress: "Mustard & Marigold"   anthem: "Mehndi Laga Ke Rakhna" (DDLJ, 1995)
-  2. Mehndi            — 2027-01-22  16:00 IST–19:00 IST   dress: "Forest Green & Fuchsia"  anthem: "Mehndi Hai Rachnewali" (Zubeidaa, 2001)
+  1. Haldi             — 2027-01-22  10:00 IST–12:30 IST   dress: "Mustard & Marigold"   anthem: "Mehndi Laga Ke Rakhna" (DDLJ, 1995)
+  2. Mehndi            — 2027-01-22  14:00 IST–19:00 IST   dress: "Forest Green & Fuchsia"  anthem: "Mehndi Hai Rachnewali" (Zubeidaa, 2001)
   3. Vivah (Wedding)   — 2027-01-23  11:00 IST–14:30 IST   dress: "Regal Reds & Ivory"      anthem: "Tujhe Dekha Toh Yeh Jaana Sanam" (DDLJ, 1995)
   4. Sangeet+Reception — 2027-01-23  19:30 IST–23:30 IST   dress: "Black Tie Bollywood"     anthem: "Kala Chashma" (Baar Baar Dekho, 2016)
 

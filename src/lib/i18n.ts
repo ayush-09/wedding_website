@@ -188,9 +188,9 @@ export const translations = {
     mr: "हिरवं आणि गुलाबी",
   },
   "events.mehendi.time": {
-    en: "4:00 PM",
-    hi: "४:०० अपराह्न",
-    mr: "४:०० दुपारी",
+    en: "2:00 PM",
+    hi: "२:०० अपराह्न",
+    mr: "२:०० दुपारी",
   },
 
   "events.wedding.subtitle": {
@@ -217,9 +217,9 @@ export const translations = {
 
   // ── Events (pre-localized long dates) ─────────────────
   "events.haldi.date": {
-    en: "Thursday, 21 January 2027",
-    hi: "गुरुवार, २१ जनवरी २०२७",
-    mr: "गुरुवार, २१ जानेवारी २०२७",
+    en: "Friday, 22 January 2027",
+    hi: "शुक्रवार, २२ जनवरी २०२७",
+    mr: "शुक्रवार, २२ जानेवारी २०२७",
   },
   "events.mehendi.date": {
     en: "Friday, 22 January 2027",
@@ -234,9 +234,9 @@ export const translations = {
 
   // Short date for RSVP list
   "events.haldi.shortDate": {
-    en: "21 Jan",
-    hi: "२१ जन",
-    mr: "२१ जाने",
+    en: "22 Jan",
+    hi: "२२ जन",
+    mr: "२२ जाने",
   },
   "events.mehendi.shortDate": {
     en: "22 Jan",

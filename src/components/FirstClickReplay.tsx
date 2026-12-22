@@ -10,7 +10,6 @@ export default function FirstClickReplay() {
     const onFirst = () => {
       if (handled) return;
       try {
-        console.debug("[FirstClickReplay] first gesture detected — signalling gesture");
         const played = playIntroFromGesture();
         // Mark global flag so components that mount later can detect
         // a prior user gesture and attempt playback immediately.

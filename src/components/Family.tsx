@@ -73,7 +73,7 @@ export function Family() {
             style={{ willChange: "transform, filter" }}
           >
             <Image
-              src="/images/IMG-20251222-WA0065.jpg.jpeg"
+              src="/images/IMG-20251222-WA0065.jpg.png"
               alt=""
               fill
               priority

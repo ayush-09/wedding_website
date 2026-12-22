@@ -73,7 +73,7 @@ export function Hero() {
   return (
     <section
       ref={ref}
-      className="relative min-h-[100svh] flex flex-col items-center justify-end px-6 pb-16 md:pb-20 pt-24 overflow-hidden text-cream"
+      className="relative min-h-[100svh] flex flex-col items-center justify-end px-6 pb-28 [@media(max-height:700px)]:pb-24 pt-24 overflow-hidden text-cream"
       style={{
         background:
           "radial-gradient(ellipse at center, #2A1825 0%, #160A18 70%, #0A040C 100%)",
@@ -90,7 +90,7 @@ export function Hero() {
             · perpetual Ken Burns: subtle scale + pan loop, each
               side using a different period so the diptych always
               feels alive without ever syncing into a beat. */}
-      <div className="hidden md:grid absolute inset-0 z-0 pointer-events-none grid-cols-2 overflow-hidden">
+      <div className="hidden md:grid absolute inset-0 z-0 pointer-events-none grid-cols-2 overflow-hidden" aria-hidden>
         <motion.div
           aria-hidden
           className="relative overflow-hidden"
@@ -114,7 +114,7 @@ export function Hero() {
             alt=""
             fill
             priority
-            sizes="50vw"
+            sizes="(min-width: 768px) 50vw, 1px"
             className="object-cover"
             style={{ objectPosition: "center 50%" }}
           />
@@ -142,7 +142,7 @@ export function Hero() {
             alt=""
             fill
             priority
-            sizes="50vw"
+            sizes="(min-width: 768px) 50vw, 1px"
             className="object-cover"
             style={{ objectPosition: "center 50%" }}
           />
@@ -183,9 +183,9 @@ export function Hero() {
             alt=""
             fill
             priority
-            sizes="100vw"
+            sizes="(max-width: 767px) 100vw, 1px"
             className="object-cover"
-            style={{ objectPosition: "75% 40%" }}
+            style={{ objectPosition: "center 50%" }}
           />
         </motion.div>
         <motion.div
@@ -214,9 +214,9 @@ export function Hero() {
             alt=""
             fill
             priority
-            sizes="100vw"
+            sizes="(max-width: 767px) 100vw, 1px"
             className="object-cover"
-            style={{ objectPosition: "center 45%" }}
+            style={{ objectPosition: "center 50%" }}
           />
         </motion.div>
       </div>

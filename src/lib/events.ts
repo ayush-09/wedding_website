@@ -49,7 +49,7 @@ export const events: WeddingEvent[] = [
     id: "haldi",
     name: "Haldi",
     i18nKey: "haldi",
-    date: "2027-01-21",
+    date: "2027-01-22",
     venue: VARSHNEY_HOME,
     palette: ["#F4C430", "#E89B2B", "#FFF4D6"],
     icon: "haldi",

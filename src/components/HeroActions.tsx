@@ -52,11 +52,11 @@ export function HeroActions() {
   // these later-listed classes correctly replace the variant
   // defaults (text-indigo, border-indigo, etc.).
   const heroBtnBase =
-    "min-w-[150px] md:min-w-[170px] border text-cream border-cream/55 bg-transparent hover:text-gold hover:border-gold transition-colors duration-300";
+    "min-w-[132px] sm:min-w-[150px] md:min-w-[170px] px-4 sm:px-7 border text-cream border-cream/55 bg-transparent hover:text-gold hover:border-gold transition-colors duration-300";
   const heroPrimary = "bg-indigo/55 hover:bg-indigo/70 backdrop-blur-sm";
 
   return (
-    <div className="relative mt-10 md:mt-12 flex flex-wrap items-center justify-center gap-2.5 md:gap-4">
+    <div className="relative mt-5 sm:mt-8 md:mt-12 flex flex-wrap items-center justify-center gap-2.5 md:gap-4">
       <Button
         variant="primary"
         size="md"

@@ -15,8 +15,8 @@ Project context for Claude Code. Keep this file updated as the site evolves.
 | Language | TypeScript 5.7, strict |
 | Styling | Tailwind CSS 3.4 + a small set of CSS variables in `globals.css` |
 | Animation | Framer Motion **11.18** (primary), GSAP (registered, available), CSS keyframes |
-| Smooth scroll | Lenis — exposed on `window.__lenis` for other components |
-| 3D | `@react-three/fiber` + `@react-three/drei` + `@react-three/postprocessing` (used by `VenueGlobe`; `MandalaMerge3D` exists on disk but is currently orphan) |
+| Smooth scroll | Lenis — exposed on `window.__lenis`; 0.9 s duration, wheel multiplier 1, touch multiplier 1.1 |
+| 3D | `cobe` **2.0.1** (lightweight WebGL globe used by `VenueGlobe`); `@react-three/fiber` + `@react-three/drei` + `@react-three/postprocessing` are installed but only referenced by the orphan `MandalaMerge3D` |
 | Particles | `canvas-confetti` (Countdown fireworks); `@tsparticles/*` available |
 | Data | `@supabase/supabase-js` (RSVPs; env-gated) |
 | Extras | `react-parallax-tilt` (event cards) |
@@ -29,7 +29,7 @@ Scripts: `npm run dev` (Turbopack), `npm run build`, `npm run typecheck`.
 src/
 ├─ app/
 │  ├─ layout.tsx          ← fonts, metadata (OG + favicon), global chrome
-│  ├─ page.tsx            ← the invitation home page (9 sections)
+│  ├─ page.tsx            ← the invitation home page (7 sections)
 │  ├─ not-found.tsx       ← on-brand 404 page
 │  ├─ error.tsx           ← runtime error boundary
 │  ├─ robots.ts           ← SEO: allow / (no other routes exist)
@@ -44,15 +44,15 @@ src/
 │  ├─ Monogram.tsx        ← the AF botanical-wreath logo (animated + static)
 │  ├─ Hero.tsx            ← landing hero w/ animated monogram, photo crossfade, scroll parallax
 │  ├─ Family.tsx          ← Ganesh invocation + both families on a photo background, zigzag surnames, personal whisper per side
-│  ├─ Story.tsx           ← short invitation narrative + manifestation pull-quote + Hinglish whisper, word-by-word body reveal
+│  ├─ Story.tsx           ← not mounted on the homepage; exports the shared QUOTE_REVEAL preset used by Family
 │  ├─ Countdown.tsx       ← live D/H/M/S timer + scratch-card reveal of magic date with fireworks; swaps to "Just Married" post-date
 │  ├─ Events.tsx          ← 3D-tilt event cards
 │  ├─ Venue.tsx           ← Kalash Banquet Hall globe + per-ceremony breakdown
-│  ├─ VenueGlobe.tsx      ← r3f globe, lazy-loaded inside Venue
+│  ├─ VenueGlobe.tsx      ← cobe WebGL globe; visibility-gated rAF loop, idle/drag frame pacing, freezes during scroll
 │  ├─ Gallery.tsx         ← sticky scroll-driven full-bleed photo reel (11 photos, 8 unique transitions)
 │  ├─ RSVPForm.tsx        ← mailto-delivered RSVP (opens guest's mail app to couple.contact.rsvpEmail); Supabase write best-effort; "Thank you!" confirmation
 │  ├─ Footer.tsx          ← monogram + replay-intro button + mail link
-│  ├─ MusicPlayer.tsx     ← optional background audio
+│  ├─ MusicPlayer.tsx     ← persistent background loop (from `fa-tour-start`), mute synced with the intro via `src/lib/sound.ts`
 │  ├─ AutoTour.tsx        ← headless constant-velocity scroll-through (post-envelope, VH_PER_SECOND pace); fa-tour-hold / fa-tour-release events let sections pause it (bounded)
 │  ├─ ScrollProgress.tsx  ← top progress bar
 │  ├─ ScrollTriggerInit.tsx ← registers GSAP ScrollTrigger + Lenis bridge
@@ -77,13 +77,15 @@ src/
 
 1. **Hero** *(in `<ClientOnly>`)* — animated AF monogram + names + date + CTA, mobile photo crossfade, scroll-parallax exit
 2. **Family** — Ganesh invocation + both families on a full-bleed photo background, zigzag surname animation, gold corner brackets, personal whisper line under each side
-3. **Story** — short invitation narrative, prefaced by an italic display pull-quote ("When two hearts manifest the same…") and a Hinglish whisper ("Ek waqt tha jab hum chhupte the…"), word-by-word body reveal
-4. **Countdown** *(in `<ClientOnly>`)* — live D/H/M/S timer above a foil **scratch card**; user rubs the foil to reveal the magic date with **fireworks** (canvas-confetti + Shockwave + Starburst). Pauses the AutoTour while in view via `fa-tour-hold` events. Post-23.01.2027 swaps to `CountdownMarried` panel.
-5. **Events** — ceremony cards with 3D tilt, spotlight, shimmer
-6. **Venue** — Kalash Banquet Hall globe + per-ceremony breakdown list (data from `events[*].venue`)
-7. **Gallery** — sticky scroll-pinned full-bleed reel of 11 curated photos. Each photo gets a unique transition (kenBurns / slideX / blurZoom / rotateScale / diagonal / saturate / slideY / dollyZoom). Editorial chrome: live counter, dot rail, per-photo caption.
-8. **RSVPForm** — name + attendance + events + message. On submit it opens the guest's **mail app pre-filled** (To: `couple.contact.rsvpEmail` = akashvarshney117@gmail.com; subject `RSVP from {name} — Akash & Falguni`; body lists name/attending/ceremonies/message). The Supabase insert still runs as **best-effort** (records if configured, never surfaces an error), then the form shows the **"Thank you!"** confirmation (the old "reply box isn't ready" error path is gone).
-9. **Footer** — monogram + replay-intro button + mail link
+3. **Countdown** *(in `<ClientOnly>`)* — live D/H/M/S timer above a foil **scratch card**; user rubs the foil to reveal the magic date with **fireworks** (canvas-confetti + Shockwave + Starburst). Pauses the AutoTour while in view via `fa-tour-hold` events. Post-23.01.2027 swaps to `CountdownMarried` panel.
+4. **Events** — ceremony cards with 3D tilt, spotlight, shimmer
+5. **Venue** — Kalash Banquet Hall globe + per-ceremony breakdown list (data from `events[*].venue`)
+6. **RSVPForm** — name + attendance + events + message. On submit it opens the guest's **mail app pre-filled** (To: `couple.contact.rsvpEmail` = akashvarshney117@gmail.com; subject `RSVP from {name} — Akash & Falguni`; body lists name/attending/ceremonies/message). The Supabase insert still runs as **best-effort** (records if configured, never surfaces an error), then the form shows the **"Thank you!"** confirmation (the old "reply box isn't ready" error path is gone).
+7. **Footer** — monogram + replay-intro button + mail link
+
+The former **Our Story** section is intentionally not mounted on the homepage. `Story.tsx` remains only as the source of the shared `QUOTE_REVEAL` preset used by the Family section.
+
+Scrolling: `SmoothScroll` owns the single Lenis animation-frame loop. `ScrollTriggerInit` only updates ScrollTrigger from Lenis scroll events; it must not run a second `lenis.raf()` loop. `ScrollToTopOnMount` uses `useLayoutEffect` with manual history restoration so the homepage starts at the top before paint rather than visibly jumping after hydration.
 
 Chrome (in `layout.tsx`, inside `<ClientOnly>`):
 `ScrollToTopOnMount → ScrollTriggerInit → CinematicIntro → EnvelopeGate → ScrollProgress → CinematicReel → MusicPlayer → AutoTour → FloatingControls → EvilEyeCursor → RomanceAmbience`
@@ -105,7 +107,7 @@ Control events dispatched:
 
 `sessionStorage` is **not** used to gate intro/envelope — both play on every refresh (per user preference).
 
-**Intro music** — `CinematicIntro` plays `/public/audio/intoduction.mp3` from the **start** (`currentTime = 0`) the moment the film shows, **loud** (volume **~0.85**), with a short fade-in (**0.3 s**, no pop). It now spans the full fast-mode runtime (`PLAY_MS` 8600) and fades out over **1.1 s** ending right as the film fades, instead of stopping at the old 5 s mark. Note the filename spelling `intoduction.mp3` (as the user uploaded it) — distinct from `background.mp3`. It's a standalone `HTMLAudioElement`, independent of the persistent `MusicPlayer` Web-Audio loop (which uses `background.mp3` and only starts at `fa-tour-start`). Because browsers block sound-on-load without a prior gesture, it attempts autoplay and, if refused, starts on the first user gesture during the intro; everything is torn down when the intro unmounts/skips.
+**Intro music** — `CinematicIntro` plays `/public/audio/intoduction.mp3` from the **start** (`currentTime = 0`) the moment the film shows, **loud** (volume **~0.85**), with a short fade-in (**0.3 s**, no pop). It now spans the full fast-mode runtime (`PLAY_MS` 8600) and fades out over **1.1 s** ending right as the film fades, instead of stopping at the old 5 s mark. Note the filename spelling `intoduction.mp3` (as the user uploaded it) — distinct from `background.mp3`. It's a standalone `HTMLAudioElement`, independent of the persistent `MusicPlayer` Web-Audio loop (which uses `background.mp3` and only starts at `fa-tour-start`). It tries to autoplay immediately; if the browser refuses (no prior gesture), playback starts from 0:00 on the first pointerdown / touchstart / keydown anywhere. The only audio UI is the **SOUND OFF / SOUND ON** text control (bottom-left of the intro; bottom-right floating toggle afterwards) — there is deliberately **no** "tap for sound" prompt. Both controls and `MusicPlayer` share the module-level mute store in `src/lib/sound.ts`, so muting the intro keeps the background loop silent when it starts, and unmuting any control restores both. Everything is torn down when the intro unmounts/skips.
 
 ## EnvelopeGate (`src/components/EnvelopeGate.tsx`)
 
@@ -157,16 +159,14 @@ Photo manifest lives in `src/lib/gallery.ts`. Each entry: `src`, `caption`, `yea
 
 ## Whispers — distributed quotes
 
-Four personal phrases live across the site (no separate "Whispers" section any more):
+The two personal family phrases are shown in the Family section (the former Our Story quotes are no longer displayed):
 
 | Phrase | Location | Style |
 |---|---|---|
-| "When two hearts manifest the same, the universe definitely listens." | Story — pull-quote | display italic, gold curly quotation marks |
-| "Ek waqt tha jab hum chhupte the… aaj waqt hai jab humari kahani sab dekh rahe hain." | Story — sub-quote | serif italic, smaller, ink/65 |
 | "From planning to marry her… destiny gave me the path to walk towards her." | Family — groom column footer | display italic, prefixed by gold ❦ |
 | "The elder daughter finally found a place where she doesn't have to be strong." | Family — bride column footer | display italic, prefixed by gold ❦ |
 
-All four use a shared `QUOTE_REVEAL` motion preset (exported from `Story.tsx`, imported by `Family.tsx`): `opacity 0 → 1`, `y +18 → 0`, `blur(6px) → blur(0)`, 1.1 s, ease `[0.22, 1, 0.36, 1]`. Only the `delay` varies so they stagger naturally inside their sections.
+Both use the shared `QUOTE_REVEAL` motion preset (exported from `Story.tsx`, imported by `Family.tsx`): `opacity 0 → 1`, `y +18 → 0`, `blur(6px) → blur(0)`, 1.1 s, ease `[0.22, 1, 0.36, 1]`. Only the `delay` varies so they stagger naturally inside the Family section.
 
 ## Monogram (`src/components/Monogram.tsx`) — the AF logo
 
@@ -188,9 +188,8 @@ Single boncuk-style nazar bead (concentric indigo → gold → cream → black-p
 
 1. **Hero parallax** — `useScroll` on hero ref drives parallel `useTransform` lanes for monogram (slowest), names, labels, actions (fastest). Halo scales 1 → 1.6 and fades. Mobile crossfades two background photos every 6 s with independent Ken Burns.
 2. **Family Ken Burns** — full-bleed couple photo behind Ganesh invocation + family columns, with a continuous 26 s scale + pan loop and a theme-aware cream/ink veil (`.family-veil` in `globals.css`).
-3. **Story word-by-word reveal** — narrative splits into per-word `motion.span`s. `staggerChildren: 0.04`, `delayChildren: 0.15`. Each word lifts 12 px + un-blurs from `blur(4px)`. Honours `useReducedMotion()`.
-4. **Family ZigzagText** — surname headlines (`The Varshney Family` / `The Sharma Family`) split per character; even-index chars start `-22 px` above + tilted `-6°`, odd-index start `+22 px` below + `+6°`, settle to baseline with `0.045 s` stagger. Splits by Unicode code point so Devanagari translations animate too.
-5. **CinematicReel overlay** — fixed pointer-events-none overlay at `z-[25]`: faint gold hairlines pinned to viewport top + bottom (fade in after ~3 % scroll) + four-corner radial vignette (`mix-blend-multiply`, opacity `0 → 0.25 → 0.45` across the page).
+3. **Family ZigzagText** — surname headlines (`The Varshney Family` / `The Sharma Family`) split per character; even-index chars start `-22 px` above + tilted `-6°`, odd-index start `+22 px` below + `+6°`, settle to baseline with `0.045 s` stagger. Splits by Unicode code point so Devanagari translations animate too.
+4. **CinematicReel overlay** — fixed pointer-events-none overlay at `z-[25]`: faint gold hairlines pinned to viewport top + bottom (fade in after ~3 % scroll) + four-corner radial vignette (`mix-blend-multiply`, opacity `0 → 0.25 → 0.45` across the page).
 
 GSAP is wired up via `ScrollTriggerInit.tsx` (mounted in layout). Future sections can import `{ ScrollTrigger } from "gsap/ScrollTrigger"` safely.
 
@@ -256,7 +255,7 @@ Tentative venues get a gold "Tentative" badge + an italic "being finalised" note
 - `/public/favicon.svg` — gold AF monogram on ink, 64×64. Also declared as apple-touch via `/public/images/ganesh.png`.
 - `/public/images/ganesh.png` — used on Family section + as apple-touch icon.
 - `/public/images/hero-bg.jpg` + `/public/images/hero-bg-2.jpg` — Hero diptych (both real couple photos; `hero-bg.jpg` = `IMG_0244.JPG.jpeg`, `hero-bg-2.jpg` = `IMG_0256.JPG.jpeg`).
-- `/public/images/IMG-20251222-WA0065.jpg.jpeg` — Family section background.
+- `/public/images/IMG-20251222-WA0065.jpg.png` — Family section background (actual file extension is `.png`; the older `.jpg.jpeg` reference was a broken path).
 - `/public/images/<11 photos>` — Gallery reel; manifest in `src/lib/gallery.ts`. The user **curates** what's in `public/images/`; never delete user-curated photos.
 - `/public/audio/background.mp3` — present; `MusicPlayer` plays it (persistent loop from `fa-tour-start`).
 - `/public/audio/intoduction.mp3` — present; `CinematicIntro` plays it (loud, ~0.85 vol) from the start, spanning the full ~8.6 s fast-mode intro. Filename spelled `intoduction` (as uploaded) — reference it exactly.
@@ -276,6 +275,11 @@ Tentative venues get a gold "Tentative" badge + an italic "being finalised" note
 
 ## Recent iteration log
 
+- **Audio auto-start + sound-off-only UI** — intro music now auto-starts on the first site interaction (autoplay attempt, falling back to the first pointer/touch/key gesture anywhere), plays from 0:00 with a 0.3 s fade-in, and the old "tap for sound" affordance was removed. Shared mute store `src/lib/sound.ts` keeps the intro's SOUND OFF/ON control, the floating `MusicPlayer` toggle, and the background loop in sync.
+- **Mobile hero polish** — `hero-bg-2.jpg` cropped to its content (1638×1102, no dark letterbox bars) so mobile `object-cover` is full-bleed; both mobile crossfade layers use `objectPosition: center 50%`; hero bottom padding and compact action buttons keep the RSVP/Calendar/Share row clear of the SCROLL cue down to 360×640; hidden crossfade/diptych images pass `sizes` that exclude the inactive breakpoint.
+- **Missing Family photo fixed** — `Family.tsx` referenced `/images/IMG-20251222-WA0065.jpg.jpeg` while the asset is `IMG-20251222-WA0065.jpg.png`; path corrected.
+- **Venue globe scroll stutter fixed** — `VenueGlobe` now caches canvas size (no per-frame `canvas.width` reallocation), gates WebGL init (idle warm-up + 1200 px pre-create margin) and the rAF loop with IntersectionObserver (in-view 120 px margin, pauses when tab hidden), runs at 30 fps idle / 60 fps while dragging, freezes while the page is scrolling, and caps DPR at 1.5 with `mapSamples: 14000`. `Venue` only applies the blur/brightness filter during its opening animation. Debug `console.debug` calls removed from `FirstClickReplay` and `src/lib/gesture.ts`.
+- **Homepage and scrolling cleanup** — removed the Our Story section from `page.tsx`; retained `Story.tsx` only for Family's shared quote animation preset. Lenis duration shortened from 1.5 s to 0.9 s, with wheel/touch multipliers set to 1 / 1.1. Initial scroll-to-top now runs in `useLayoutEffect` to prevent a post-paint jump.
 - **Intro fast mode + loud music** — `CinematicIntro` total runtime cut ~18 s → **~8.6 s** (stage holds + per-card entrance/exit choreography tightened proportionally; all four cards kept, none cut mid-entrance). Intro music now plays from `currentTime 0` at **~0.85 volume** (was ~0.2), 0.3 s fade-in, spans the full 8.6 s with a 1.1 s fade-out (was a 5 s clip).
 - **Gallery → interactive lightbox** — kept the scroll-pinned cinematic reel, layered on a full-screen lightbox (tap photo / caption pill to open; prev/next via buttons, arrow keys, swipe; close via button/ESC/backdrop) + made the dot rail clickable navigation. Full a11y (dialog role, focus trap, reduced-motion fade). New i18n keys `gallery.open_hint/close/prev/next/viewer/go_to` (en/hi/mr).
 - **Venue → Kalash Banquet Hall** — main wedding venue changed from Raghunath Farm. `events.ts` constant `RAGHUNATH_FARM` renamed `KALASH_BANQUET_HALL`; `couple.venue` updated to lat `27.9262251` / lng `78.1280495` (resolved from the client's maps short link) + a `mapsUrl` field wired to "Get directions" / globe-pin tap.
