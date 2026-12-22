@@ -118,9 +118,9 @@ export const translations = {
     mr: "सोहळा",
   },
   "events.heading_a": {
-    en: "Four ceremonies.",
-    hi: "चार समारोह।",
-    mr: "चार सोहळे.",
+    en: "Three ceremonies.",
+    hi: "तीन समारोह।",
+    mr: "तीन सोहळे.",
   },
   "events.heading_b": {
     en: "One beginning.",
@@ -500,9 +500,9 @@ export const translations = {
     mr: "Apple · इतर (.ics)",
   },
   "calendar.all_ceremonies_hint": {
-    en: "Includes all four ceremonies",
-    hi: "सभी चार समारोह शामिल",
-    mr: "सर्व चार सोहळे समाविष्ट",
+    en: "Includes all three ceremonies",
+    hi: "सभी तीन समारोह शामिल",
+    mr: "सर्व तीन सोहळे समाविष्ट",
   },
   "calendar.main_wedding_hint": {
     en: "Main wedding ceremony only",

@@ -31,7 +31,7 @@ function venueLabel(
  * AddToCalendar — a single button that opens a small menu with
  * three options: Google Calendar (opens prefilled create-event
  * flow), Outlook (same, via Outlook Live), and a .ics download
- * that packages *all four ceremonies* so Apple-Calendar / Fantastical
+ * that packages *all three ceremonies* so Apple-Calendar / Fantastical
  * / other desktop clients can import them in one go.
  *
  * The Google / Outlook links only carry the main Vivah because
