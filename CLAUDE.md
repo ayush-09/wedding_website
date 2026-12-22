@@ -46,7 +46,7 @@ src/
 │  ├─ Story.tsx           ← not mounted on the homepage; exports the shared QUOTE_REVEAL preset used by Family
 │  ├─ Countdown.tsx       ← live D/H/M/S timer + scratch-card reveal of magic date with fireworks; swaps to "Just Married" post-date
 │  ├─ Events.tsx          ← 3D-tilt event cards
-│  ├─ Venue.tsx           ← Kalash Banquet Hall globe + per-ceremony breakdown
+│  ├─ Venue.tsx           ← Kalash Banquet Hall globe + directions
 │  ├─ VenueGlobe.tsx      ← cobe WebGL globe; visibility-gated rAF loop, idle/drag frame pacing, freezes during scroll
 │  ├─ Gallery.tsx         ← sticky scroll-driven full-bleed photo reel (11 photos, 8 unique transitions)
 │  ├─ RSVPForm.tsx        ← mailto-delivered RSVP (opens guest's mail app to couple.contact.rsvpEmail); Supabase write best-effort; "Thank you!" confirmation
@@ -78,7 +78,7 @@ src/
 2. **Family** — Ganesh invocation + both families on a full-bleed photo background, zigzag surname animation, gold corner brackets, personal whisper line under each side
 3. **Countdown** *(in `<ClientOnly>`)* — live D/H/M/S timer above a foil **scratch card**; user rubs the foil to reveal the magic date with **fireworks** (canvas-confetti + Shockwave + Starburst). Pauses the AutoTour while in view via `fa-tour-hold` events. Post-23.01.2027 swaps to `CountdownMarried` panel.
 4. **Events** — ceremony cards with 3D tilt, spotlight, shimmer
-5. **Venue** — Kalash Banquet Hall globe + per-ceremony breakdown list (data from `events[*].venue`)
+5. **Venue** — Kalash Banquet Hall globe + "Get directions" link
 6. **RSVPForm** — name + attendance + events + message. On submit it opens the guest's **mail app pre-filled** (To: `couple.contact.rsvpEmail` = akashvarshney117@gmail.com; subject `RSVP from {name} — Akash & Falguni`; body lists name/attending/ceremonies/message). The Supabase insert still runs as **best-effort** (records if configured, never surfaces an error), then the form shows the **"Thank you!"** confirmation (the old "reply box isn't ready" error path is gone).
 7. **Footer** — monogram + back-to-RSVP link + mail link
 

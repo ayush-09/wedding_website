@@ -4,8 +4,6 @@ import dynamic from "next/dynamic";
 import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
 import { couple } from "@/lib/couple";
-import { events } from "@/lib/events";
-import { formatShortDate } from "@/lib/cn";
 import { useLanguage } from "./LanguageProvider";
 
 // Lazy-load the Three.js globe so the r3f + drei chunks don't land
@@ -64,98 +62,8 @@ export function Venue() {
         ) : (
           <VenuePlaceholder />
         )}
-
-        <VenueBreakdown />
       </div>
     </section>
-  );
-}
-
-/**
- * Ceremony-by-ceremony venue list — shown beneath the main globe
- * card so guests can see at a glance that Haldi/Mehndi are at the
- * Varshney family residence, Vivah is at Kalash Banquet Hall, and the
- * Sangeet venue is still being finalised. Events whose `venue` is
- * flagged `tentative` show a soft gold badge + an italic note so
- * nobody treats the placeholder as final.
- */
-function VenueBreakdown() {
-  const { t, lang } = useLanguage();
-  const kerningClass = lang === "en" ? "kerning" : "font-sanskrit tracking-wide";
-  const displayClass = lang === "en" ? "font-display italic" : "font-sanskrit";
-  const serifClass = lang === "en" ? "font-serif" : "font-sanskrit";
-  const serifItalicClass = lang === "en" ? "font-serif italic" : "font-sanskrit";
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
-      className="mt-16 md:mt-20 max-w-3xl mx-auto"
-    >
-      <div className="text-center mb-8 md:mb-10">
-        <span className={`text-[10px] md:text-[11px] text-indigo/55 ${kerningClass}`}>
-          {t("venue.breakdown.eyebrow")}
-        </span>
-        <h3 className={`mt-2 md:mt-3 text-2xl md:text-3xl text-ink leading-tight ${displayClass}`}>
-          {t("venue.breakdown.heading")}
-        </h3>
-      </div>
-
-      <ul className="divide-y divide-indigo/15 border-t border-b border-indigo/15">
-        {events.map((ev, i) => (
-          <motion.li
-            key={ev.id}
-            initial={{ opacity: 0, x: -12 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, amount: 0.4 }}
-            transition={{ duration: 0.7, delay: i * 0.08, ease: [0.22, 1, 0.36, 1] }}
-            className="py-5 md:py-6 grid grid-cols-[auto_1fr] sm:grid-cols-[1fr_2fr] gap-3 sm:gap-6 items-start"
-          >
-            <div className="min-w-0">
-              <p className={`text-xl sm:text-2xl text-ink leading-none ${displayClass}`}>
-                {ev.name}
-              </p>
-              <p className={`mt-1 text-[10px] text-indigo/60 ${kerningClass}`}>
-                {lang === "en"
-                  ? formatShortDate(ev.date)
-                  : t(`events.${ev.i18nKey}.shortDate` as const)}
-              </p>
-            </div>
-
-            <div className="min-w-0 text-left sm:text-right">
-              {ev.venue ? (
-                <>
-                  <p className={`text-base sm:text-lg text-ink/85 leading-tight ${serifClass}`}>
-                    {ev.venue.name}
-                    {ev.venue.tentative && (
-                      <span
-                        className={`ml-2 align-middle inline-block px-2 py-[2px] text-[9px] tracking-[0.14em] uppercase text-gold border border-gold/50 rounded-sm ${kerningClass}`}
-                      >
-                        {t("venue.breakdown.tentative")}
-                      </span>
-                    )}
-                  </p>
-                  <p className={`mt-1 text-xs sm:text-sm text-ink/55 ${serifItalicClass}`}>
-                    {ev.venue.city}
-                  </p>
-                  {ev.venue.tentative && (
-                    <p className={`mt-2 text-[11px] text-ink/50 max-w-xs sm:ml-auto ${serifItalicClass}`}>
-                      {t("venue.breakdown.tentative_note")}
-                    </p>
-                  )}
-                </>
-              ) : (
-                <p className={`text-sm text-ink/50 ${serifItalicClass}`}>
-                  {t("venue.breakdown.tbd")}
-                </p>
-              )}
-            </div>
-          </motion.li>
-        ))}
-      </ul>
-    </motion.div>
   );
 }
 
