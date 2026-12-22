@@ -259,9 +259,6 @@ export function VenueGlobe({ lat, lng, onPinTap }: Props) {
       }
     };
     scheduleWarmup();
-    // If the intro ends before warm-up ran (e.g. the guest skipped it), the
-    // envelope screen is an ideal idle beat to pay the one-time init cost.
-    window.addEventListener("fa-intro-complete", scheduleWarmup);
 
     return () => {
       destroyed = true;
@@ -271,7 +268,6 @@ export function VenueGlobe({ lat, lng, onPinTap }: Props) {
         idleWin.cancelIdleCallback(idleId);
       }
       if (idleTimer !== null) window.clearTimeout(idleTimer);
-      window.removeEventListener("fa-intro-complete", scheduleWarmup);
       window.removeEventListener("scroll", onScroll);
       if (scrollTimer) window.clearTimeout(scrollTimer);
       ro.disconnect();

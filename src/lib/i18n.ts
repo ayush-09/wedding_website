@@ -462,11 +462,6 @@ export const translations = {
     hi: "किसी भी प्रश्न के लिए,",
     mr: "काही प्रश्नांसाठी,",
   },
-  "footer.replay": {
-    en: "↺ Replay intro",
-    hi: "↺ परिचय दोबारा",
-    mr: "↺ परिचय पुन्हा",
-  },
   "footer.backRsvp": {
     en: "↑ Back to RSVP",
     hi: "↑ उत्तर पर वापस",

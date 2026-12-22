@@ -9,7 +9,6 @@ import {
 } from "next/font/google";
 import "./globals.css";
 import { SmoothScroll } from "@/components/SmoothScroll";
-import { CinematicIntro } from "@/components/CinematicIntro";
 import { CinematicReel } from "@/components/CinematicReel";
 import { EnvelopeGate } from "@/components/EnvelopeGate";
 import { ScrollProgress } from "@/components/ScrollProgress";
@@ -121,10 +120,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <body className="grain font-serif bg-[var(--bg)] text-[var(--fg)]" suppressHydrationWarning>
         {/* Pre-paint splash — server-rendered dark cosmic backdrop sits
-            above the cream body and below the intro/envelope so the
-            first paint is never a cream-to-dark flash while React
-            hydrates. Fades out via .fa-ready once EnvelopeGate
-            dismisses, revealing the Hero beneath. */}
+            above the cream body and below the envelope so the first
+            paint is never a cream-to-dark flash while React hydrates.
+            Fades out via .fa-ready once EnvelopeGate dismisses, revealing
+            the Hero beneath. */}
         <div
           id="fa-prepaint"
           aria-hidden
@@ -140,7 +139,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <ClientOnly>
             <ScrollToTopOnMount />
             <ScrollTriggerInit />
-            <CinematicIntro />
             <EnvelopeGate />
             <ScrollProgress />
             <CinematicReel />

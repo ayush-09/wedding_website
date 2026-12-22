@@ -3,31 +3,9 @@
 import { Monogram } from "./Monogram";
 import { couple } from "@/lib/couple";
 import { useLanguage } from "./LanguageProvider";
-import { playIntroFromGesture, signalUserGesture, requestIntroReplay } from "@/lib/gesture";
 
 export function Footer() {
   const { t, lang } = useLanguage();
-  const replayIntro = () => {
-    if (typeof window === "undefined") return;
-    try {
-      // Signal a user gesture so audio contexts can resume.
-      signalUserGesture();
-    } catch {}
-    try {
-      // Ask the CinematicIntro component to replay itself without a
-      // full page reload.
-      requestIntroReplay();
-    } catch {}
-    // Start audio directly inside the button's user activation. This is
-    // required by mobile Safari and also avoids relying on event timing.
-    try {
-      if (playIntroFromGesture())
-        return;
-      else window.location.reload();
-    } catch {
-      window.location.reload();
-    }
-  };
 
   return (
     <footer className="relative py-20 md:py-24 px-6 text-center bg-paper border-t border-ink/10">
@@ -74,14 +52,6 @@ export function Footer() {
       </p>
 
       <div className="mt-8 md:mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-[10px]">
-        <button
-          onClick={replayIntro}
-          className={`text-indigo/60 hover:text-gold transition-colors ${
-            lang === "en" ? "kerning" : "font-sanskrit tracking-wide"
-          }`}
-        >
-          {t("footer.replay")}
-        </button>
         <a
           href="#rsvp"
           className={`text-indigo/60 hover:text-gold transition-colors ${

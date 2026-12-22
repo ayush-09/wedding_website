@@ -6,13 +6,11 @@ import { Venue } from "@/components/Venue";
 import { RSVPForm } from "@/components/RSVPForm";
 import { Footer } from "@/components/Footer";
 import { ClientOnly } from "@/components/ClientOnly";
-import FirstClickReplay from "@/components/FirstClickReplay";
 
 export default function HomePage() {
   return (
     <main className="relative min-h-screen bg-[var(--bg)]">
       <ClientOnly>
-        <FirstClickReplay />
         <Hero />
       </ClientOnly>
       <Family />

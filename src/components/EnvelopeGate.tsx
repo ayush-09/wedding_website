@@ -7,25 +7,22 @@ import { couple } from "@/lib/couple";
 import { Monogram } from "./Monogram";
 
 /**
- * EnvelopeGate — plays after CinematicIntro on every full homepage load.
+ * EnvelopeGate — the first screen on every full homepage load (there is no
+ * cinematic intro page any more).
  *
  * Phase machine:
  *   · hidden   → not mounted
- *   · bridge   → brief "an invitation arrives" slide (~1.4s) between the
- *                intro's exit and the envelope reveal. The AF Monogram
- *                appears alone on the cosmic backdrop so it is already
- *                familiar in the viewer's eye when it reappears pressed
- *                into the wax seal a moment later — continuity, not a cut.
+ *   · bridge   → brief cosmic "an invitation arrives" slide (~0.9s) before
+ *                the envelope reveal. The AF Monogram appears alone on the
+ *                cosmic backdrop so it is already familiar in the viewer's
+ *                eye when it reappears pressed into the wax seal.
  *   · envelope → the full envelope + kadai frame + AF wax seal
  *
  * Lifecycle:
- *   · Listens for the `fa-intro-complete` event CinematicIntro dispatches
- *     when it finishes (timer or skip). A 19s fallback timer sits beyond
- *     the intro's 17.3s runtime as a safety net — firing earlier would
- *     mount the envelope invisibly behind the z-100 intro overlay.
+ *   · Starts its sequence immediately on mount.
  *   · No `hasRun` ref — that pattern blocks React StrictMode's second
  *     effect run in dev and leaves the envelope invisible. Cleanup
- *     already handles timer / listener teardown correctly.
+ *     already handles timer teardown correctly.
  *   · Only runs on "/" — a direct visit to /ring-ceremony isn't gated.
  *
  * Interaction:
@@ -34,8 +31,7 @@ import { Monogram } from "./Monogram";
  *     animation completes), fading the overlay and dispatching
  *     `fa-tour-start`. No second "Enter the invitation" tap is required
  *     (client wanted the seal to open directly). The tap also plays a
- *     short synthesized chime for interactive feedback (the intro music
- *     itself plays during the film, not here).
+ *     short synthesized chime for interactive feedback.
  *   · Enter directly → overlay dismisses, no tour. Button is held back
  *     3.5s so the envelope's entrance lands before the escape hatch is
  *     visible; serif-italic rather than utility-style "skip" since this
@@ -66,12 +62,6 @@ export function EnvelopeGate() {
   const [opened, setOpened] = useState(false);
   const [hover, setHover] = useState(false);
   const [qIdx, setQIdx] = useState(0);
-  // Defensive guard: once the sequence has started, it should never
-  // re-start — even if an extra `fa-intro-complete` event sneaks
-  // through. Without this, any stray dispatch (stuck timer, dev
-  // hot-reload, etc.) would resurrect the envelope after the user
-  // has already opened it or dismissed it.
-  const startedRef = useRef(false);
   const envelopeTimerRef = useRef<number | null>(null);
   // Holds the auto-advance timer scheduled when the seal is tapped, and
   // a one-shot guard so `enterSite` can't run twice (timer + a stray tap).
@@ -80,49 +70,28 @@ export function EnvelopeGate() {
   // A short synthesized "chime" plays on the seal tap for tactile,
   // interactive feedback as the wax breaks. Generated via Web Audio
   // inside the tap gesture, so it always plays — and needs no asset.
-  // (The intro *music* plays during the film, not here.)
   const sealAudioCtxRef = useRef<AudioContext | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (window.location.pathname !== "/") return;
 
-    let fallbackTimer: number | null = null;
-
-    const startSequence = () => {
-      if (startedRef.current) return;
-      startedRef.current = true;
-      // Fire phase="bridge" immediately so the dark cosmic overlay
-      // covers the homepage at the same moment the intro begins
-      // fading. Any delay here leaves the homepage visible through
-      // the still-fading intro — a jarring flash of site content.
-      setPhase("bridge");
-      envelopeTimerRef.current = window.setTimeout(
-        () => setPhase("envelope"),
-        900,
-      );
-    };
-
-    const onIntroDone = () => {
-      if (fallbackTimer !== null) window.clearTimeout(fallbackTimer);
-      startSequence();
-    };
-
-    window.addEventListener("fa-intro-complete", onIntroDone);
-    // Fallback timer sits beyond the intro's 18s runtime as a safety
-    // net — firing earlier would mount the envelope invisibly behind
-    // the z-100 intro overlay.
-    fallbackTimer = window.setTimeout(startSequence, 23000);
+    // Fire phase="bridge" immediately so the dark cosmic overlay covers
+    // the homepage from the first frame (no flash of site content). The
+    // cleanup clears the timer so StrictMode's double-run stays clean.
+    setPhase("bridge");
+    envelopeTimerRef.current = window.setTimeout(
+      () => setPhase("envelope"),
+      900,
+    );
 
     return () => {
-      window.removeEventListener("fa-intro-complete", onIntroDone);
       if (envelopeTimerRef.current !== null) {
         window.clearTimeout(envelopeTimerRef.current);
       }
       if (enterTimerRef.current !== null) {
         window.clearTimeout(enterTimerRef.current);
       }
-      if (fallbackTimer !== null) window.clearTimeout(fallbackTimer);
     };
   }, []);
 

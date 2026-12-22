@@ -42,7 +42,6 @@ export function MusicPlayer() {
   const sourceRef = useRef<AudioBufferSourceNode | null>(null);
   const gainRef = useRef<GainNode | null>(null);
   const startedRef = useRef(false);
-  const resumeAfterIntroRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -121,48 +120,13 @@ export function MusicPlayer() {
   }, []);
 
   // Start music only when the main invitation becomes visible (envelope
-  // opens + 900ms → `fa-tour-start`). Don't start during the cinematic
-  // intro or on arbitrary clicks.
+  // opens + 900ms → `fa-tour-start`). Don't start on arbitrary clicks.
   useEffect(() => {
     if (!available) return;
     const onTourStart = () => startPlayback();
     window.addEventListener("fa-tour-start", onTourStart);
     return () => window.removeEventListener("fa-tour-start", onTourStart);
   }, [available, startPlayback]);
-
-  useEffect(() => {
-    if (!available) return;
-
-    const onIntroReplay = () => {
-      const ctx = ctxRef.current;
-      const gain = gainRef.current;
-      resumeAfterIntroRef.current = Boolean(startedRef.current && gain && !muted);
-      if (!ctx || !gain) return;
-      const now = ctx.currentTime;
-      gain.gain.cancelScheduledValues(now);
-      gain.gain.setValueAtTime(gain.gain.value, now);
-      gain.gain.linearRampToValueAtTime(0, now + FADE_TOGGLE_S);
-    };
-
-    const onIntroComplete = () => {
-      const ctx = ctxRef.current;
-      const gain = gainRef.current;
-      if (resumeAfterIntroRef.current && ctx && gain && !muted) {
-        const now = ctx.currentTime;
-        gain.gain.cancelScheduledValues(now);
-        gain.gain.setValueAtTime(gain.gain.value, now);
-        gain.gain.linearRampToValueAtTime(DEFAULT_VOLUME, now + FADE_TOGGLE_S);
-      }
-      resumeAfterIntroRef.current = false;
-    };
-
-    window.addEventListener("fa-replay-intro", onIntroReplay);
-    window.addEventListener("fa-intro-complete", onIntroComplete);
-    return () => {
-      window.removeEventListener("fa-replay-intro", onIntroReplay);
-      window.removeEventListener("fa-intro-complete", onIntroComplete);
-    };
-  }, [available, muted]);
 
   // Smooth fade on tab hide/show — the source never stops, so the loop
   // position is preserved. User perceives continuous playback.
@@ -178,7 +142,7 @@ export function MusicPlayer() {
       gain.gain.setValueAtTime(gain.gain.value, now);
       if (document.hidden) {
         gain.gain.linearRampToValueAtTime(0, now + FADE_HIDE_S);
-      } else if (!muted && !resumeAfterIntroRef.current) {
+      } else if (!muted) {
         gain.gain.linearRampToValueAtTime(DEFAULT_VOLUME, now + FADE_HIDE_S);
       }
     };
@@ -204,23 +168,15 @@ export function MusicPlayer() {
     window.addEventListener("pointerdown", onFirstGesture, { once: true });
     window.addEventListener("touchstart", onFirstGesture, { once: true });
     window.addEventListener("keydown", onFirstGesture, { once: true });
-    // Also respond to the custom event dispatched by our gesture helper
-    const onCustomGesture = () => {
-      const ctx = ctxRef.current;
-      if (ctx && ctx.state === "suspended") void ctx.resume();
-    };
-    window.addEventListener("fa-user-gesture", onCustomGesture as any, { once: true });
 
     return () => {
       window.removeEventListener("pointerdown", onFirstGesture);
       window.removeEventListener("touchstart", onFirstGesture);
       window.removeEventListener("keydown", onFirstGesture);
-      window.removeEventListener("fa-user-gesture", onCustomGesture as any);
     };
   }, [available]);
 
-  // Subscribe to the shared mute store so the intro track and this
-  // persistent player stay in sync (one mute state site-wide).
+  // Subscribe to the shared mute store (one mute state site-wide).
   useEffect(() => {
     const unsubscribe = subscribeSoundMuted((next) => setMuted(next));
     return unsubscribe;

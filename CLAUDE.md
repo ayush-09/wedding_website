@@ -38,9 +38,8 @@ src/
 │  ├─ twitter-image.tsx   ← re-exports OG generator for Twitter card
 │  └─ globals.css         ← tailwind base + css vars + utility classes
 ├─ components/
-│  ├─ CinematicIntro.tsx  ← 4-card opening film (fast mode, ~8.6 s)
 │  ├─ CinematicReel.tsx   ← scroll-linked film-edge hairlines + corner vignette
-│  ├─ EnvelopeGate.tsx    ← wax-seal envelope shown after intro
+│  ├─ EnvelopeGate.tsx    ← first screen on "/": wax-seal envelope gate
 │  ├─ Monogram.tsx        ← the AF botanical-wreath logo (animated + static)
 │  ├─ Hero.tsx            ← landing hero w/ animated monogram, photo crossfade, scroll parallax
 │  ├─ Family.tsx          ← Ganesh invocation + both families on a photo background, zigzag surnames, personal whisper per side
@@ -51,8 +50,8 @@ src/
 │  ├─ VenueGlobe.tsx      ← cobe WebGL globe; visibility-gated rAF loop, idle/drag frame pacing, freezes during scroll
 │  ├─ Gallery.tsx         ← sticky scroll-driven full-bleed photo reel (11 photos, 8 unique transitions)
 │  ├─ RSVPForm.tsx        ← mailto-delivered RSVP (opens guest's mail app to couple.contact.rsvpEmail); Supabase write best-effort; "Thank you!" confirmation
-│  ├─ Footer.tsx          ← monogram + replay-intro button + mail link
-│  ├─ MusicPlayer.tsx     ← persistent background loop (from `fa-tour-start`), mute synced with the intro via `src/lib/sound.ts`
+│  ├─ Footer.tsx          ← monogram + back-to-RSVP link + mail link
+│  ├─ MusicPlayer.tsx     ← persistent background loop (from `fa-tour-start`) + floating mute toggle (`src/lib/sound.ts`)
 │  ├─ AutoTour.tsx        ← headless constant-velocity scroll-through (post-envelope, VH_PER_SECOND pace); fa-tour-hold / fa-tour-release events let sections pause it (bounded)
 │  ├─ ScrollProgress.tsx  ← top progress bar
 │  ├─ ScrollTriggerInit.tsx ← registers GSAP ScrollTrigger + Lenis bridge
@@ -81,33 +80,23 @@ src/
 4. **Events** — ceremony cards with 3D tilt, spotlight, shimmer
 5. **Venue** — Kalash Banquet Hall globe + per-ceremony breakdown list (data from `events[*].venue`)
 6. **RSVPForm** — name + attendance + events + message. On submit it opens the guest's **mail app pre-filled** (To: `couple.contact.rsvpEmail` = akashvarshney117@gmail.com; subject `RSVP from {name} — Akash & Falguni`; body lists name/attending/ceremonies/message). The Supabase insert still runs as **best-effort** (records if configured, never surfaces an error), then the form shows the **"Thank you!"** confirmation (the old "reply box isn't ready" error path is gone).
-7. **Footer** — monogram + replay-intro button + mail link
+7. **Footer** — monogram + back-to-RSVP link + mail link
 
 The former **Our Story** section is intentionally not mounted on the homepage. `Story.tsx` remains only as the source of the shared `QUOTE_REVEAL` preset used by the Family section.
 
 Scrolling: `SmoothScroll` owns the single Lenis animation-frame loop. `ScrollTriggerInit` only updates ScrollTrigger from Lenis scroll events; it must not run a second `lenis.raf()` loop. `ScrollToTopOnMount` uses `useLayoutEffect` with manual history restoration so the homepage starts at the top before paint rather than visibly jumping after hydration.
 
 Chrome (in `layout.tsx`, inside `<ClientOnly>`):
-`ScrollToTopOnMount → ScrollTriggerInit → CinematicIntro → EnvelopeGate → ScrollProgress → CinematicReel → MusicPlayer → AutoTour → FloatingControls → EvilEyeCursor → RomanceAmbience`
+`ScrollToTopOnMount → ScrollTriggerInit → EnvelopeGate → ScrollProgress → CinematicReel → MusicPlayer → AutoTour → FloatingControls → EvilEyeCursor → RomanceAmbience`
 
-## Cinematic Intro (`src/components/CinematicIntro.tsx`)
+## Intro page removed — EnvelopeGate is the first screen
 
-Four title cards on a cosmic Shiva backdrop (indigo + saffron halo + neelkanth glow + starfield + drifting petals + butterflies + letterbox bars + film grain). **Fast mode** — total duration **~8.6 s** (was ~18 s; client wanted it quick). All four cards are retained; stage holds + per-card entrance/exit choreography were tightened proportionally so nothing is cut mid-entrance.
+The 4-card CinematicIntro film (`CinematicIntro.tsx`), its intro track playback, the footer "Replay intro" button, `FirstClickReplay.tsx` and `src/lib/gesture.ts` have been **removed**. The site now opens straight into `EnvelopeGate`:
 
-| Stage | Time | Content | Notes |
-|---|---|---|---|
-| 0 | 0 – 1.05s | gold fleuron ❦ + kerned "A Love Story" + hairline + "presents" | — |
-| 1 | 1.05 – 3.35s | kerned "The Wedding Of" + animated **Monogram** + bottom hairline | hold sized so the monogram's entrance + a heartbeat fit |
-| 2 | 3.35 – 6.4s | "Together Forever" label + **Akash** + luminous gold **&** + **Falguni** + sutra + **प्रेम / Prema · Love** | stacked editorial layout; name sequence lands ~2.8 s, inside the hold |
-| 3 | 6.4 – 8.6s | "Save the Date" + **23rd · January** + hairline + huge **2027** | spring year drop-in |
-
-Control events dispatched:
-- `fa-intro-complete` → fires at the end; `EnvelopeGate` listens
-- `fa-tour-start` → fires 900 ms after envelope opens; `AutoTour` listens
-
-`sessionStorage` is **not** used to gate intro/envelope — both play on every refresh (per user preference).
-
-**Intro music** — `CinematicIntro` plays `/public/audio/intoduction.mp3` from the **start** (`currentTime = 0`) the moment the film shows, **loud** (volume **~0.85**), with a short fade-in (**0.3 s**, no pop). It now spans the full fast-mode runtime (`PLAY_MS` 8600) and fades out over **1.1 s** ending right as the film fades, instead of stopping at the old 5 s mark. Note the filename spelling `intoduction.mp3` (as the user uploaded it) — distinct from `background.mp3`. It's a standalone `HTMLAudioElement`, independent of the persistent `MusicPlayer` Web-Audio loop (which uses `background.mp3` and only starts at `fa-tour-start`). It tries to autoplay immediately; if the browser refuses (no prior gesture), playback starts from 0:00 on the very first pointerdown / mousedown / touchstart / touchend / click / keydown anywhere. If that first gesture arrives more than 0.5 s into the film, the film timeline restarts from card 1 so the **full track plays in one go** alongside the film. There is **no sound button or "tap for sound" prompt on the intro** — its only control is `skip →` (bottom-right). The persistent bottom-right `MusicPlayer` toggle appears after the intro and shares the module-level mute store in `src/lib/sound.ts`. Everything is torn down when the intro unmounts/skips.
+- `EnvelopeGate` starts its `bridge → envelope` sequence immediately on mount (no `fa-intro-complete` event involved).
+- `fa-tour-start` → fires 900 ms after the envelope opens; `AutoTour` and `MusicPlayer` listen.
+- `sessionStorage` is **not** used to gate the envelope — it plays on every refresh (per user preference).
+- The only music is the persistent background loop (`/audio/background.mp3`) via `MusicPlayer`, starting at `fa-tour-start` and controlled by the floating speaker toggle (shared mute store `src/lib/sound.ts`). `/public/audio/intoduction.mp3` stays on disk but is no longer referenced.
 
 ## EnvelopeGate (`src/components/EnvelopeGate.tsx`)
 
@@ -258,7 +247,7 @@ Tentative venues get a gold "Tentative" badge + an italic "being finalised" note
 - `/public/images/IMG-20251222-WA0065.jpg.png` — Family section background (actual file extension is `.png`; the older `.jpg.jpeg` reference was a broken path).
 - `/public/images/<11 photos>` — Gallery reel; manifest in `src/lib/gallery.ts`. The user **curates** what's in `public/images/`; never delete user-curated photos.
 - `/public/audio/background.mp3` — present; `MusicPlayer` plays it (persistent loop from `fa-tour-start`).
-- `/public/audio/intoduction.mp3` — present; `CinematicIntro` plays it (loud, ~0.85 vol) from the start, spanning the full ~8.6 s fast-mode intro. Filename spelled `intoduction` (as uploaded) — reference it exactly.
+- `/public/audio/intoduction.mp3` — still on disk but unused since the intro page was removed.
 - Reference screenshots like `image.png` live in the project root and are **gitignored**. Use them as design references only; do NOT embed them into the site.
 - `next.config.mjs` locks `images.remotePatterns` to `*.supabase.co`, `*.supabase.in`, `lh3.googleusercontent.com`. Add hostnames here before referencing new remote domains; don't re-open the wildcard.
 
@@ -268,14 +257,15 @@ Tentative venues get a gold "Tentative" badge + an italic "being finalised" note
 - The user **iterates rapidly** on visual details (font, cipher offset, timing, color, spacing). Make small targeted edits rather than large refactors. Run `npx tsc --noEmit` after each batch — keep the typecheck clean.
 - Avoid `npm run build` while a dev server is running on the same machine — the build's `rm -rf .next` step corrupts the dev server's manifest and triggers a Windows EPERM file lock (OneDrive sync). Use typecheck for verification.
 - The dev server runs on the Windows side of WSL; `curl localhost:3000` from WSL won't reach it. Rely on typecheck + structural correctness for verification, and let the user eyeball the render. A typical fix-cycle when the dev server gets corrupted: `taskkill /PID …`, `rm -rf .next`, `npm run dev`.
-- Turbopack + React strict mode → timers in effects run twice on dev. `CinematicIntro` clears timers in the cleanup function; don't add `hasRun` refs (they block the second run after cleanup).
+- Turbopack + React strict mode → timers in effects run twice on dev. `EnvelopeGate` clears timers in the cleanup function; don't add `hasRun` refs (they block the second run after cleanup).
 - When a section needs the AutoTour to pause for an interaction, dispatch `fa-tour-hold` (and `fa-tour-release` on cleanup). Don't lock body overflow or `Lenis.stop()` — the user wants native scroll preserved.
 - The cursor nazar (`EvilEyeCursor`) handles both desktop and touch — don't reintroduce per-element nazar markers (rejected by the user).
 - Photos in `/public/images/` are **user-curated**. Don't delete them or rearrange without checking. Many have orientation issues (rotated / Snapchat filters); if unsure, view them with the Read tool before adding to `gallery.ts`.
 
 ## Recent iteration log
 
-- **Intro audio only (no UI) + dark-only + 8 PM wedding** — removed the intro's SOUND OFF/ON button and "tap for sound" affordance entirely; intro music autoplays and, if blocked, starts on the first click/tap/key anywhere with the film restarting so the score plays in one go. Removed the light theme / `ThemeToggle` / `ThemeProvider`; `<html>` is permanently `dark` and only the language pill remains in `FloatingControls`. Wedding (Vivah) moved to **8:00 PM** (20:00–23:30 IST) in `couple.weddingDate`, `calendar.ts` CEREMONY_TIMES, and en/hi/mr copy; wedding description no longer says "morning". Shared mute store `src/lib/sound.ts` keeps the intro track, the floating `MusicPlayer` toggle, and the background loop in sync.
+- **Intro page removed** — deleted `CinematicIntro.tsx`, its intro-music playback, the footer "Replay intro" button, `FirstClickReplay.tsx` and `src/lib/gesture.ts`; `EnvelopeGate` now starts immediately on mount (no `fa-intro-complete` event). The site opens directly on the wax-seal envelope, and the only music is the persistent background loop after `fa-tour-start`.
+- **Intro audio only (no UI) + dark-only + 8 PM wedding** — removed the intro's SOUND OFF/ON button and "tap for sound" affordance entirely (intro later removed entirely); Removed the light theme / `ThemeToggle` / `ThemeProvider`; `<html>` is permanently `dark` and only the language pill remains in `FloatingControls`. Wedding (Vivah) moved to **8:00 PM** (20:00–23:30 IST) in `couple.weddingDate`, `calendar.ts` CEREMONY_TIMES, and en/hi/mr copy; wedding description no longer says "morning". Shared mute store `src/lib/sound.ts` is used by the floating `MusicPlayer` toggle.
 - **Mobile hero polish** — `hero-bg-2.jpg` cropped to its content (1638×1102, no dark letterbox bars) so mobile `object-cover` is full-bleed; both mobile crossfade layers use `objectPosition: center 50%`; hero bottom padding and compact action buttons keep the RSVP/Calendar/Share row clear of the SCROLL cue down to 360×640; hidden crossfade/diptych images pass `sizes` that exclude the inactive breakpoint.
 - **Missing Family photo fixed** — `Family.tsx` referenced `/images/IMG-20251222-WA0065.jpg.jpeg` while the asset is `IMG-20251222-WA0065.jpg.png`; path corrected.
 - **Venue globe scroll stutter fixed** — `VenueGlobe` now caches canvas size (no per-frame `canvas.width` reallocation), gates WebGL init (idle warm-up + 1200 px pre-create margin) and the rAF loop with IntersectionObserver (in-view 120 px margin, pauses when tab hidden), runs at 30 fps idle / 60 fps while dragging, freezes while the page is scrolling, and caps DPR at 1.5 with `mapSamples: 14000`. `Venue` only applies the blur/brightness filter during its opening animation. Debug `console.debug` calls removed from `FirstClickReplay` and `src/lib/gesture.ts`.
