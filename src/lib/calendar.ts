@@ -26,7 +26,7 @@ const CEREMONY_TIMES: Record<
 > = {
   haldi: { startH: 10, startM: 0, endH: 12, endM: 30 },
   mehendi: { startH: 16, startM: 0, endH: 19, endM: 0 },
-  wedding: { startH: 11, startM: 0, endH: 14, endM: 30 },
+  wedding: { startH: 20, startM: 0, endH: 23, endM: 30 },
 };
 
 const pad = (n: number) => String(n).padStart(2, "0");

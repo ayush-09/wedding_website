@@ -199,9 +199,9 @@ export const translations = {
     mr: "सात वचनं",
   },
   "events.wedding.description": {
-    en: "Under a canopy of marigolds, we take seven circles around a fire that will remember us long after the morning.",
-    hi: "गेंदे की छाँव के नीचे, हम एक ऐसी अग्नि के सात फेरे लेते हैं जो इस सुबह के बाद भी हमें याद रखेगी।",
-    mr: "झेंडूच्या मंडपाखाली, आम्ही अशा अग्नीभोवती सात फेरे घेतो जी या सकाळनंतरही आमची आठवण ठेवेल.",
+    en: "Under a canopy of marigolds, we take seven circles around a fire that will remember us long after the night.",
+    hi: "गेंदे की छाँव के नीचे, हम एक ऐसी अग्नि के सात फेरे लेते हैं जो इस रात के बाद भी हमें याद रखेगी।",
+    mr: "झेंडूच्या मंडपाखाली, आम्ही अशा अग्नीभोवती सात फेरे घेतो जी या रात्रीनंतरही आमची आठवण ठेवेल.",
   },
   "events.wedding.dressCode": {
     en: "Regal Reds & Ivory",
@@ -209,9 +209,9 @@ export const translations = {
     mr: "राजेशाही लाल आणि हस्तिदंत",
   },
   "events.wedding.time": {
-    en: "11:00 AM",
-    hi: "११:०० पूर्वाह्न",
-    mr: "११:०० सकाळी",
+    en: "8:00 PM",
+    hi: "८:०० अपराह्न",
+    mr: "८:०० रात्री",
   },
   
 

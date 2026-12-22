@@ -26,7 +26,7 @@ BRIDE_BLESSED_BY         = "with the blessings of Late Shri Kishore Lal Kaushik 
 MONOGRAM_CIPHER          = "AF"      // the two initials for the logo
 MONOGRAM_CIPHER_X_OFFSET = -20       // optical centring for F's swash; tune per letter-pair
 
-WEDDING_DATE             = "2027-01-23T11:00:00+05:30"   // ISO with IST offset
+WEDDING_DATE             = "2027-01-23T20:00:00+05:30"   // ISO with IST offset
 WEDDING_DATE_DISPLAY     = "Twenty-Third of January, Two Thousand Twenty-Seven"
 WEDDING_DATE_SHORT       = "23 · 01 · 2027"
 WEDDING_DATE_DEVANAGARI  = "२३ · ०१ · २०२७"
@@ -49,7 +49,7 @@ HASHTAGS                 = ["#AkashFindsHisFalguni", "#TenYearsOfAF", "#AkashAnd
 CEREMONIES (ordered):
   1. Haldi             — 2027-01-22  10:00 IST–12:30 IST   dress: "Mustard & Marigold"   anthem: "Mehndi Laga Ke Rakhna" (DDLJ, 1995)
   2. Mehndi            — 2027-01-22  14:00 IST–19:00 IST   dress: "Forest Green & Fuchsia"  anthem: "Mehndi Hai Rachnewali" (Zubeidaa, 2001)
-  3. Vivah (Wedding)   — 2027-01-23  11:00 IST–14:30 IST   dress: "Regal Reds & Ivory"      anthem: "Tujhe Dekha Toh Yeh Jaana Sanam" (DDLJ, 1995)
+  3. Vivah (Wedding)   — 2027-01-23  20:00 IST–23:30 IST   dress: "Regal Reds & Ivory"      anthem: "Tujhe Dekha Toh Yeh Jaana Sanam" (DDLJ, 1995)
   4. Sangeet+Reception — 2027-01-23  19:30 IST–23:30 IST   dress: "Black Tie Bollywood"     anthem: "Kala Chashma" (Baar Baar Dekho, 2016)
 
 STORY (short narrative — "Ten years, briefly"):

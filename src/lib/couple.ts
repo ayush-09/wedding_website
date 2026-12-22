@@ -12,7 +12,7 @@ export const couple = {
   monogram: "A&F",
   tagline: "Together forever, from 2027",
 
-  weddingDate: "2027-01-23T11:00:00+05:30",
+  weddingDate: "2027-01-23T20:00:00+05:30",
   weddingDateDisplay: "Twenty-Third of January, Two Thousand Twenty-Seven",
   engagementDate: "2026-11-21T19:00:00+05:30",
   engagementDateDisplay: "Twenty-First of November, Two Thousand Twenty-Six",

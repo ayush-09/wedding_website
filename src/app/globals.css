@@ -214,8 +214,9 @@ html {
 }
 
 /* ──────────────────────────────────────────────────────────
-   DARK THEME
-   · Activated by toggling `.dark` on <html> (ThemeProvider).
+   DARK THEME (the only theme)
+   · `.dark` is always present on <html> (see layout.tsx); there is no
+     light-mode toggle.
    · Strategy: flip the cream/paper surfaces to deep-indigo and
      swap ink/indigo text tokens to cream/gold via CSS selectors,
      rather than adding `dark:` variants across every component.

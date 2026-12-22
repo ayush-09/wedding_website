@@ -19,7 +19,7 @@ import { MusicPlayer } from "@/components/MusicPlayer";
 import { AutoTour } from "@/components/AutoTour";
 import { ClientOnly } from "@/components/ClientOnly";
 import { LanguageProvider } from "@/components/LanguageProvider";
-import { ThemeProvider } from "@/components/ThemeProvider";
+
 import { FloatingControls } from "@/components/FloatingControls";
 import { EvilEyeCursor } from "@/components/EvilEyeCursor";
 import { RomanceAmbience } from "@/components/RomanceAmbience";
@@ -136,26 +136,24 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             transition: "opacity 0.9s ease",
           }}
         />
-        <ThemeProvider>
-          <LanguageProvider>
-            <ClientOnly>
-              <ScrollToTopOnMount />
-              <ScrollTriggerInit />
-              <CinematicIntro />
-              <EnvelopeGate />
-              <ScrollProgress />
-              <CinematicReel />
-              <MusicPlayer />
-              <AutoTour />
-              <FloatingControls />
-              <EvilEyeCursor />
-              <RomanceAmbience />
-            </ClientOnly>
-            <SmoothScroll>
-              <div className="relative z-10">{children}</div>
-            </SmoothScroll>
-          </LanguageProvider>
-        </ThemeProvider>
+        <LanguageProvider>
+          <ClientOnly>
+            <ScrollToTopOnMount />
+            <ScrollTriggerInit />
+            <CinematicIntro />
+            <EnvelopeGate />
+            <ScrollProgress />
+            <CinematicReel />
+            <MusicPlayer />
+            <AutoTour />
+            <FloatingControls />
+            <EvilEyeCursor />
+            <RomanceAmbience />
+          </ClientOnly>
+          <SmoothScroll>
+            <div className="relative z-10">{children}</div>
+          </SmoothScroll>
+        </LanguageProvider>
       </body>
     </html>
   );

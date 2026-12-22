@@ -219,8 +219,8 @@ export function MusicPlayer() {
     };
   }, [available]);
 
-  // Subscribe to the shared mute store so the intro's "sound off" control
-  // and this persistent player stay in sync (one mute state site-wide).
+  // Subscribe to the shared mute store so the intro track and this
+  // persistent player stay in sync (one mute state site-wide).
   useEffect(() => {
     const unsubscribe = subscribeSoundMuted((next) => setMuted(next));
     return unsubscribe;

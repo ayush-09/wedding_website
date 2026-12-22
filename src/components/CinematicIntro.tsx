@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { Monogram } from "./Monogram";
 import { couple } from "@/lib/couple";
-import { isSoundMuted, subscribeSoundMuted, toggleSoundMuted } from "@/lib/sound";
+import { isSoundMuted, subscribeSoundMuted } from "@/lib/sound";
 
 /**
  * INTRODUCTION FILM — four title cards on a cosmic Shiva backdrop, with
@@ -18,8 +18,8 @@ export function CinematicIntro() {
   // Timestamp (performance.now) of the current film start, so intro music
   // that begins on a late first click still fades out with the film.
   const introStartRef = useRef(0);
-  // The active <audio> element for the intro track, so the mute control can
-  // silence it immediately without restarting playback.
+  // The active <audio> element for the intro track, kept in sync with the
+  // shared sound store (the floating site-wide toggle can still mute it).
   const introAudioRef = useRef<HTMLAudioElement | null>(null);
   // completedRef prevents the "intro-complete" event from being
   // dispatched twice. Without it, skipping the intro early leaves
@@ -31,6 +31,10 @@ export function CinematicIntro() {
   // envelope screen" bugs.
   const completedRef = useRef(false);
   const timersRef = useRef<number[]>([]);
+  // Lets the music effect restart the film timeline when browsers force the
+  // score to start on the guest's first click, so film + music play in sync
+  // from the top instead of the track only catching the tail of the intro.
+  const restartIntroRef = useRef<(() => void) | null>(null);
 
   const startIntro = () => {
     if (typeof window === "undefined") return;
@@ -60,6 +64,7 @@ export function CinematicIntro() {
     if (typeof window === "undefined") return;
     if (window.location.pathname !== "/") return;
     // kick off the intro on mount
+    restartIntroRef.current = startIntro;
     startIntro();
 
     const onReplay = () => startIntro();
@@ -77,8 +82,8 @@ export function CinematicIntro() {
   // runs under the whole ~8.6 s film, fading out in step with it.
   // Browsers block unmuted autoplay until a gesture, so we attempt autoplay
   // immediately and, if refused, the very first click / tap / key anywhere
-  // starts the track from the beginning. There is no "tap for sound" prompt
-  // — only a single "sound off" control (below) that mutes the site.
+  // starts the track from the beginning and lets it run uninterrupted to the
+  // end of the film. There is deliberately NO sound UI on the intro itself.
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (window.location.pathname !== "/") return;
@@ -127,10 +132,17 @@ export function CinematicIntro() {
       audio.muted = isSoundMuted();
       audio.volume = 0;
 
-      // Keep the fade-out aligned with the film's own end, even when the
-      // track only unlocked after the user's first click a few seconds in.
-      const elapsed = performance.now() - (introStartRef.current || performance.now());
-      const remaining = Math.max(0, INTRO_MS - elapsed);
+      // If the track only unlocked after the guest's first click (browser
+      // blocked autoplay), restart the film from card 1 so the full score
+      // plays "in one go" alongside the film. When autoplay was allowed (or
+      // this is a replay), the film keeps its original timeline.
+      const now = performance.now();
+      const elapsed = now - (introStartRef.current || now);
+      let remaining = Math.max(0, INTRO_MS - elapsed);
+      if (elapsed > 500 && !completedRef.current && restartIntroRef.current) {
+        restartIntroRef.current();
+        remaining = INTRO_MS;
+      }
       const fadeOutStartsIn = Math.max(0, remaining - FADE_OUT_MS);
 
       fade(TARGET_VOLUME, FADE_IN_MS);
@@ -159,16 +171,24 @@ export function CinematicIntro() {
 
       cleanupGestureListeners = () => {
         window.removeEventListener("pointerdown", onGesture, true);
+        window.removeEventListener("mousedown", onGesture, true);
         window.removeEventListener("touchstart", onGesture, true);
+        window.removeEventListener("touchend", onGesture, true);
+        window.removeEventListener("click", onGesture, true);
         window.removeEventListener("keydown", onGesture, true);
         window.removeEventListener("fa-user-gesture", onGesture as EventListener);
         removeGesture = null;
       };
 
       // Capture phase so a click handled by any other UI (skip button,
-      // intro overlay, etc.) still unlocks the music first.
+      // intro overlay, etc.) still unlocks the music first. Several event
+      // types are covered because browsers differ on which one carries the
+      // user-activation token (iOS historically unlocks on touchend/click).
       window.addEventListener("pointerdown", onGesture, { capture: true, once: true });
+      window.addEventListener("mousedown", onGesture, { capture: true, once: true });
       window.addEventListener("touchstart", onGesture, { capture: true, once: true });
+      window.addEventListener("touchend", onGesture, { capture: true, once: true });
+      window.addEventListener("click", onGesture, { capture: true, once: true });
       window.addEventListener("keydown", onGesture, { capture: true, once: true });
       window.addEventListener("fa-user-gesture", onGesture as EventListener, { once: true });
       removeGesture = cleanupGestureListeners;
@@ -526,30 +546,6 @@ export function CinematicIntro() {
             </AnimatePresence>
           </div>
 
-          <button
-            type="button"
-            onClick={() => toggleSoundMuted()}
-            aria-label={muted ? "Turn sound on" : "Turn sound off"}
-            aria-pressed={muted}
-            className="absolute bottom-[9vh] md:bottom-[10vh] left-6 z-30 inline-flex items-center gap-2 kerning text-[9px] text-gold/75 hover:text-gold transition-colors"
-          >
-            <span aria-hidden className="inline-flex">
-              {muted ? (
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M11 5 L6 9 H3 v6 h3 l5 4 Z" />
-                  <path d="M15.5 8.5 a5 5 0 0 1 0 7" />
-                  <path d="M18.5 5.5 a9 9 0 0 1 0 13" />
-                </svg>
-              ) : (
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M11 5 L6 9 H3 v6 h3 l5 4 Z" />
-                  <line x1="22" y1="9" x2="16" y2="15" />
-                  <line x1="16" y1="9" x2="22" y2="15" />
-                </svg>
-              )}
-            </span>
-            {muted ? "sound on" : "sound off"}
-          </button>
           <button
             onClick={skip}
             className="absolute bottom-[9vh] md:bottom-[10vh] right-6 kerning text-[9px] text-ash/60 hover:text-gold transition-colors z-30"
