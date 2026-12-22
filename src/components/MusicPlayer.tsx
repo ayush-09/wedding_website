@@ -37,6 +37,7 @@ export function MusicPlayer() {
   const sourceRef = useRef<AudioBufferSourceNode | null>(null);
   const gainRef = useRef<GainNode | null>(null);
   const startedRef = useRef(false);
+  const resumeAfterIntroRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -127,6 +128,40 @@ export function MusicPlayer() {
     return () => window.removeEventListener("fa-tour-start", onTourStart);
   }, [available, startPlayback]);
 
+  useEffect(() => {
+    if (!available) return;
+
+    const onIntroReplay = () => {
+      const ctx = ctxRef.current;
+      const gain = gainRef.current;
+      resumeAfterIntroRef.current = Boolean(startedRef.current && gain && !muted);
+      if (!ctx || !gain) return;
+      const now = ctx.currentTime;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setValueAtTime(gain.gain.value, now);
+      gain.gain.linearRampToValueAtTime(0, now + FADE_TOGGLE_S);
+    };
+
+    const onIntroComplete = () => {
+      const ctx = ctxRef.current;
+      const gain = gainRef.current;
+      if (resumeAfterIntroRef.current && ctx && gain && !muted) {
+        const now = ctx.currentTime;
+        gain.gain.cancelScheduledValues(now);
+        gain.gain.setValueAtTime(gain.gain.value, now);
+        gain.gain.linearRampToValueAtTime(DEFAULT_VOLUME, now + FADE_TOGGLE_S);
+      }
+      resumeAfterIntroRef.current = false;
+    };
+
+    window.addEventListener("fa-replay-intro", onIntroReplay);
+    window.addEventListener("fa-intro-complete", onIntroComplete);
+    return () => {
+      window.removeEventListener("fa-replay-intro", onIntroReplay);
+      window.removeEventListener("fa-intro-complete", onIntroComplete);
+    };
+  }, [available, muted]);
+
   // Smooth fade on tab hide/show — the source never stops, so the loop
   // position is preserved. User perceives continuous playback.
   useEffect(() => {
@@ -141,7 +176,7 @@ export function MusicPlayer() {
       gain.gain.setValueAtTime(gain.gain.value, now);
       if (document.hidden) {
         gain.gain.linearRampToValueAtTime(0, now + FADE_HIDE_S);
-      } else if (!muted) {
+      } else if (!muted && !resumeAfterIntroRef.current) {
         gain.gain.linearRampToValueAtTime(DEFAULT_VOLUME, now + FADE_HIDE_S);
       }
     };

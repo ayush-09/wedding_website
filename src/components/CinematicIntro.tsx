@@ -13,6 +13,7 @@ import { couple } from "@/lib/couple";
 export function CinematicIntro() {
   const [stage, setStage] = useState<0 | 1 | 2 | 3>(0);
   const [show, setShow] = useState(false);
+  const [audioNeedsGesture, setAudioNeedsGesture] = useState(false);
   // completedRef prevents the "intro-complete" event from being
   // dispatched twice. Without it, skipping the intro early leaves
   // the t5 natural-end timer still pending — at t=16.5s it fires,
@@ -117,6 +118,7 @@ export function CinematicIntro() {
         console.debug("[CinematicIntro] begin() — starting intro audio");
       } catch {}
       started = true;
+      setAudioNeedsGesture(false);
       try {
         audio.currentTime = 0;
       } catch {
@@ -195,6 +197,7 @@ export function CinematicIntro() {
             })
             .catch(() => {
               playPending = false;
+              if (!cancelled) setAudioNeedsGesture(true);
               try {
                 console.debug("[CinematicIntro] autoplay promise rejected — arming gesture fallback");
               } catch {}
@@ -206,6 +209,7 @@ export function CinematicIntro() {
         }
       } catch {
         playPending = false;
+        setAudioNeedsGesture(true);
         armGestureFallback();
       }
     };
@@ -540,6 +544,20 @@ export function CinematicIntro() {
           >
             skip →
           </button>
+          {audioNeedsGesture && (
+            <button
+              type="button"
+              onPointerDown={() => {
+                try {
+                  (window as any).__fa_play_intro?.();
+                } catch {}
+              }}
+              className="absolute bottom-[9vh] md:bottom-[10vh] left-6 kerning text-[9px] text-gold/75 hover:text-gold transition-colors z-30"
+              aria-label="Enable introduction audio"
+            >
+              tap for sound
+            </button>
+          )}
         </motion.div>
       )}
     </AnimatePresence>

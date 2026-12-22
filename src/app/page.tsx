@@ -1,6 +1,5 @@
 import { Hero } from "@/components/Hero";
 import { Family } from "@/components/Family";
-import { Story } from "@/components/Story";
 import { Countdown } from "@/components/Countdown";
 import { Events } from "@/components/Events";
 import { Venue } from "@/components/Venue";
@@ -17,7 +16,6 @@ export default function HomePage() {
         <Hero />
       </ClientOnly>
       <Family />
-      <Story />
       <ClientOnly>
         <Countdown />
       </ClientOnly>
